@@ -52,9 +52,9 @@ rapidement au besoin (même base de données Aiven et même bucket S3).
 
 Ce projet est un prototype fonctionnel. Les améliorations prévues incluent :
 
-- [ ] **Tests unitaires** — Ajout de tests automatisés
+- [x] **Tests unitaires** — Ajout de tests automatisés
       handlers CQRS et la logique de permissions
-- [ ] **Health Checks** — Endpoints de monitoring pour la DB, S3 et l'API Gemini
+- [x] **Health Checks** — Endpoints de monitoring pour la DB, S3 et l'API Gemini
 - [ ] **CI/CD** — Pipeline GitHub Actions pour build, test et déploiement 
       automatique vers Fly.io
 - [ ] **Domaine de courriel vérifié** — pour l'envoi direct des courriels de
