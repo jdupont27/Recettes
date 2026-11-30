@@ -22,3 +22,6 @@ jobs:
 
       - name: Compiler
         run: dotnet build RecipeApp.slnx --no-restore --configuration Release
+
+      - name: Tester
+        run: dotnet test RecipeApp.slnx --no-build --configuration Release --verbosity normal

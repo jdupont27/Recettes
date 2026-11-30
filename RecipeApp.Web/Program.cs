@@ -1,13 +1,14 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 using RecipeApp.Application;
 using RecipeApp.Infrastructure;
 using RecipeApp.Infrastructure.Persistence;
 using RecipeApp.Web.Components;
 using RecipeApp.Web.Middleware;
+using RecipeApp.Web.Sante;
 using Serilog;
 
 // Application entièrement en français — fixe la culture par défaut de tous les threads
@@ -96,9 +97,16 @@ try
         options.SlidingExpiration = true;
     });
 
-    // Santé de l'application et de la base (sans paquet supplémentaire)
+    // Santé : contrôles courts (3 s) de la base, de S3 et de l'API Gemini, sans paquet supplémentaire
+    builder.Services.AddHttpClient(VerificateurSanteGemini.NomClientHttp, client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(3);
+    });
+
     builder.Services.AddHealthChecks()
-        .AddCheck<VerificateurSanteBaseDeDonnees>("base-de-donnees");
+        .AddCheck<VerificateurSanteBaseDeDonnees>("db", timeout: TimeSpan.FromSeconds(3))
+        .AddCheck<VerificateurSanteS3>("s3", timeout: TimeSpan.FromSeconds(3))
+        .AddCheck<VerificateurSanteGemini>("gemini", timeout: TimeSpan.FromSeconds(3));
 
     var app = builder.Build();
 	app.UseForwardedHeaders();
@@ -130,7 +138,10 @@ try
     app.UseAuthorization();
 
     // Endpoint de santé : accessible sans authentification (sondes et vérification locale)
-    app.MapHealthChecks("/health").AllowAnonymous();
+    app.MapHealthChecks("/health", new HealthCheckOptions
+    {
+        ResponseWriter = RedacteurReponseSante.EcrireAsync
+    }).AllowAnonymous();
 
     // Endpoints API REST
     app.MapControllers();
@@ -158,32 +169,4 @@ catch (Exception ex)
 finally
 {
     Log.CloseAndFlush();
-}
-
-internal sealed class VerificateurSanteBaseDeDonnees : IHealthCheck
-{
-    private readonly IDbContextFactory<AppDbContext> _fabrique;
-
-    public VerificateurSanteBaseDeDonnees(IDbContextFactory<AppDbContext> fabrique)
-    {
-        _fabrique = fabrique;
-    }
-
-    public async Task<HealthCheckResult> CheckHealthAsync(
-        HealthCheckContext context,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            await using var db = await _fabrique.CreateDbContextAsync(cancellationToken);
-            var accessible = await db.Database.CanConnectAsync(cancellationToken);
-            return accessible
-                ? HealthCheckResult.Healthy("La base de données est accessible.")
-                : HealthCheckResult.Unhealthy("La base de données est inaccessible.");
-        }
-        catch (Exception ex)
-        {
-            return HealthCheckResult.Unhealthy("La base de données est inaccessible.", ex);
-        }
-    }
 }
