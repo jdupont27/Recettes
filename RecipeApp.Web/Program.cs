@@ -143,6 +143,13 @@ try
         ResponseWriter = RedacteurReponseSante.EcrireAsync
     }).AllowAnonymous();
 
+    // Liveness : 200 tant que le processus écoute, sans vérifier DB, S3 ni Gemini.
+    // Utile pour les sondes Fly, afin qu'une dépendance down ne provoque pas de 502.
+    app.MapHealthChecks("/health/live", new HealthCheckOptions
+    {
+        Predicate = _ => false
+    }).AllowAnonymous();
+
     // Endpoints API REST
     app.MapControllers();
 
@@ -150,16 +157,24 @@ try
     app.MapRazorComponents<App>()
         .AddInteractiveServerRenderMode();
 
-    // Initialiser la base de données et les données de référence
-    using (var scope = app.Services.CreateScope())
+    // Écouter le port tout de suite, avant l'init de la base : sinon Fly
+    // renvoie 502 tant que Kestrel n'est pas prêt, ou si EnsureCreated échoue.
+    await app.StartAsync();
+
+    try
     {
+        using var scope = app.Services.CreateScope();
         var contexte = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await contexte.Database.EnsureCreatedAsync();
         await InitialiseurDonnees.InitialiserAsync(scope.ServiceProvider);
     }
+    catch (Exception ex)
+    {
+        Log.Error(ex, "Initialisation de la base de données échouée.");
+    }
 
     Log.Information("Application RecetteApp démarrée.");
-    await app.RunAsync();
+    await app.WaitForShutdownAsync();
 }
 catch (Exception ex)
 {
