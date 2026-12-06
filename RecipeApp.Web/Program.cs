@@ -155,6 +155,7 @@ try
     {
         var contexte = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await contexte.Database.EnsureCreatedAsync();
+        await MiseAJourSchema.AppliquerAsync(contexte);
         await InitialiseurDonnees.InitialiserAsync(scope.ServiceProvider);
     }
 

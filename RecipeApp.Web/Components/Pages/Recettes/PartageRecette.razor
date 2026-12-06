@@ -110,6 +110,16 @@ else
                 </div>
             }
 
+            @if (_recette is { AfficherValeurNutritive: true, ValeurNutritive: not null })
+            {
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title">Valeur nutritive</h6>
+                        <TableauValeurNutritive Valeur="_recette.ValeurNutritive" />
+                    </div>
+                </div>
+            }
+
             @if (!string.IsNullOrEmpty(_recette.TypeCuisine))
             {
                 <div class="card mb-3">
