@@ -1,0 +1,54 @@
+@page "/favoris"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using MediatR
+@using RecipeApp.Application.Annotations.Queries
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IMediator Mediateur
+@inject AuthenticationStateProvider AuthState
+@inject NavigationManager Navigation
+
+<PageTitle>Mes favoris</PageTitle>
+
+<h1 class="mb-4">Mes favoris</h1>
+
+@if (_chargement)
+{
+    <div class="text-center py-5"><div class="spinner-border text-success"></div></div>
+}
+else if (_recettes.Count == 0)
+{
+    <div class="alert alert-info">
+        Aucun favori pour l'instant. Cliquez sur « ☆ Favori » sur une recette pour la retrouver ici.
+        <a href="/recettes" class="alert-link">Parcourir les recettes</a>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+        @foreach (var recette in _recettes)
+        {
+            <div class="col">
+                <CarteRecette Recette="recette" />
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<RecetteDto> _recettes = new();
+    private bool _chargement = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthState.GetAuthenticationStateAsync();
+        var claim = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(claim?.Value, out var utilisateurId))
+        {
+            Navigation.NavigateTo("/compte/connexion");
+            return;
+        }
+
+        _recettes = await Mediateur.Send(new ObtenirRecettesFavoritesQuery(utilisateurId));
+        _chargement = false;
+    }
+}

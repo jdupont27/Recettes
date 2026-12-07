@@ -51,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<IRecetteRepository, RecetteQueryRepository>();
         services.AddScoped<ICategorieRepository, CategorieRepository>();
         services.AddScoped<IEtiquetteRepository, EtiquetteRepository>();
+        services.AddScoped<IAnnotationsRepository, AnnotationsRepository>();
 
         // Unité de travail — contexte frais par commande (écriture atomique)
         services.AddTransient<IUnitesDeTravail, UnitesDeTravail>();
@@ -75,6 +76,12 @@ public static class DependencyInjection
         services.AddScoped<IServiceUtilisateurs, ServiceUtilisateurs>();
 
         services.AddHttpClient<IServiceVision, ServiceVision>();
+
+        // Estimation de la valeur nutritive (même clé et même modèle Gemini)
+        services.AddHttpClient<IServiceNutrition, ServiceNutritionGemini>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(60);
+        });
 
         // Timeout étendu : upload de la vidéo + attente du traitement (état ACTIVE) + génération peuvent prendre plusieurs minutes
         services.AddHttpClient<IServiceVisionVideo, ServiceVisionVideo>(client =>

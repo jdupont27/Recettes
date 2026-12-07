@@ -16,4 +16,7 @@ public interface IUnitesDeTravail : IAsyncDisposable
         IList<Ingredient> ingredients,
         IList<EtapeRecette> etapes,
         CancellationToken annulation = default);
+
+    /// <summary>Ajoute une valeur nutritive (cache) pour une recette qui n'en a pas encore.</summary>
+    Task AjouterValeurNutritiveAsync(ValeurNutritive valeurNutritive, CancellationToken annulation = default);
 }

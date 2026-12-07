@@ -2,6 +2,9 @@
 @using MediatR
 @using Microsoft.AspNetCore.Components.Authorization
 @using RecipeApp.Application.Recettes.Commands.GenererLienPartage
+@using RecipeApp.Application.Nutrition.Commands.EstimerValeurNutritive
+@using RecipeApp.Application.Annotations.Commands
+@using RecipeApp.Application.Annotations.Queries
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @inject IMediator Mediateur
 @inject AuthenticationStateProvider AuthState
@@ -33,6 +36,14 @@ else
                 </div>
                 <div class="d-flex flex-column gap-2 align-items-end">
                     <div class="d-flex gap-2 d-print-none">
+                        @if (_utilisateurId != null)
+                        {
+                            <button class="btn @(_annotations.EstFavori ? "btn-warning" : "btn-outline-warning")"
+                                    @onclick="BasculerFavori" aria-pressed="@(_annotations.EstFavori ? "true" : "false")"
+                                    title="@(_annotations.EstFavori ? "Retirer des favoris" : "Ajouter aux favoris")">
+                                @(_annotations.EstFavori ? "★ Favori" : "☆ Favori")
+                            </button>
+                        }
                         <button class="btn btn-outline-secondary" @onclick="ImprimerRecette">
                             Imprimer
                         </button>
@@ -132,6 +143,41 @@ else
         </div>
 
         <div class="col-lg-4">
+            <!-- Mes notes (privées) -->
+            @if (_utilisateurId != null)
+            {
+                <div class="card mb-3 d-print-none">
+                    <div class="card-body">
+                        <h6 class="card-title">Mes notes <small class="text-muted fw-normal">(visibles par vous seul)</small></h6>
+                        <div class="mb-2" role="radiogroup" aria-label="Mon évaluation">
+                            @for (var etoile = 1; etoile <= 5; etoile++)
+                            {
+                                var valeur = etoile;
+                                <button type="button" class="btn btn-link p-0 me-1 fs-4 text-warning text-decoration-none"
+                                        @onclick="() => ChoisirEvaluation(valeur)"
+                                        aria-label="@valeur étoile(s)" aria-pressed="@(_evaluation == valeur ? "true" : "false")">
+                                    @(_evaluation >= valeur ? "★" : "☆")
+                                </button>
+                            }
+                        </div>
+                        <textarea class="form-control form-control-sm mb-2" rows="3" maxlength="4000"
+                                  placeholder="Ex. : mettre moins de sucre la prochaine fois"
+                                  @bind="_note" @bind:event="oninput"></textarea>
+                        <div class="d-flex align-items-center gap-2">
+                            <button class="btn btn-sm btn-outline-success" @onclick="EnregistrerNote" disabled="@_enregistrementNote">Enregistrer</button>
+                            @if (_noteEnregistree)
+                            {
+                                <small class="text-success">Enregistré</small>
+                            }
+                            else if (_annotations.DateModificationNote is { } date)
+                            {
+                                <small class="text-muted">Modifiée le @date.ToString("d MMMM yyyy")</small>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
             <!-- Catégories -->
             @if (_recette.Categories.Any())
             {
@@ -141,6 +187,38 @@ else
                         @foreach (var cat in _recette.Categories)
                         {
                             <span class="badge bg-success me-1">@cat.Nom</span>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- Valeur nutritive -->
+            @if (_recette.AfficherValeurNutritive)
+            {
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="card-title mb-0">Valeur nutritive</h6>
+                            @if (_estAuteur && _valeurNutritive != null && !_estimationEnCours)
+                            {
+                                <button class="btn btn-link btn-sm p-0 d-print-none" @onclick="() => EstimerValeurNutritive(true)">Recalculer</button>
+                            }
+                        </div>
+                        @if (_estimationEnCours)
+                        {
+                            <div class="small text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Estimation en cours...</div>
+                        }
+                        else if (_valeurNutritive != null)
+                        {
+                            if (_estAuteur && !_valeurNutritive.EstAJour)
+                            {
+                                <div class="alert alert-warning small py-1 px-2">Les ingrédients ont changé depuis cette estimation.</div>
+                            }
+                            <TableauValeurNutritive Valeur="_valeurNutritive" />
+                        }
+                        else if (!string.IsNullOrEmpty(_erreurNutrition))
+                        {
+                            <p class="small text-muted mb-0">@_erreurNutrition</p>
                         }
                     </div>
                 </div>
@@ -173,6 +251,14 @@ else
     private bool _lienCopie;
     private Guid? _utilisateurId;
     private ModaleConfirmation? _modaleSuppression;
+    private ValeurNutritiveDto? _valeurNutritive;
+    private AnnotationsRecetteDto _annotations = new();
+    private string? _note;
+    private int? _evaluation;
+    private bool _enregistrementNote;
+    private bool _noteEnregistree;
+    private bool _estimationEnCours;
+    private string? _erreurNutrition;
 
     protected override async Task OnInitializedAsync()
     {
@@ -183,7 +269,77 @@ else
 
         _recette = await Mediateur.Send(new ObtenirRecetteParIdQuery(Id, _utilisateurId));
         _estAuteur = _recette?.AuteurId == _utilisateurId;
+
+        if (_recette != null && _utilisateurId is { } idUtilisateur)
+        {
+            _annotations = await Mediateur.Send(new ObtenirAnnotationsQuery(Id, idUtilisateur));
+            _note = _annotations.Note;
+            _evaluation = _annotations.Evaluation;
+        }
+
         _chargement = false;
+
+        if (_recette is { AfficherValeurNutritive: true })
+        {
+            _valeurNutritive = _recette.ValeurNutritive;
+
+            // Première estimation (ou ingrédients modifiés) : calculée et mise en cache, par l'auteur seulement
+            if (_estAuteur && (_valeurNutritive is null || !_valeurNutritive.EstAJour))
+                await EstimerValeurNutritive(forcer: false);
+        }
+    }
+
+    private async Task EstimerValeurNutritive(bool forcer)
+    {
+        _erreurNutrition = null;
+        _estimationEnCours = true;
+        StateHasChanged();
+
+        try
+        {
+            var resultat = await Mediateur.Send(new EstimerValeurNutritiveCommand(Id, _utilisateurId, forcer));
+            if (resultat != null)
+                _valeurNutritive = resultat;
+            else if (_valeurNutritive == null)
+                _erreurNutrition = "La valeur nutritive n'a pas pu être estimée pour le moment.";
+        }
+        catch (Exception)
+        {
+            _erreurNutrition = "La valeur nutritive n'a pas pu être estimée pour le moment.";
+        }
+        finally
+        {
+            _estimationEnCours = false;
+        }
+    }
+
+    private async Task BasculerFavori()
+    {
+        if (_utilisateurId == null) return;
+        _annotations.EstFavori = await Mediateur.Send(new BasculerFavoriCommand(Id, _utilisateurId.Value));
+    }
+
+    private void ChoisirEvaluation(int valeur)
+    {
+        // Recliquer sur la même étoile retire l'évaluation
+        _evaluation = _evaluation == valeur ? null : valeur;
+        _noteEnregistree = false;
+    }
+
+    private async Task EnregistrerNote()
+    {
+        if (_utilisateurId == null) return;
+        _enregistrementNote = true;
+        try
+        {
+            await Mediateur.Send(new EnregistrerNotePersonnelleCommand(Id, _utilisateurId.Value, _note, _evaluation));
+            _annotations.DateModificationNote = DateTime.UtcNow;
+            _noteEnregistree = true;
+        }
+        finally
+        {
+            _enregistrementNote = false;
+        }
     }
 
     private async Task SupprimerRecette()

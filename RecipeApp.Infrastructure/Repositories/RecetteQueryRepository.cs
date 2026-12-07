@@ -28,6 +28,7 @@ public class RecetteQueryRepository : IRecetteRepository
             .Include(r => r.Partages)
             .Include(r => r.RecetteCategories).ThenInclude(rc => rc.Categorie)
             .Include(r => r.RecetteEtiquettes).ThenInclude(re => re.Etiquette)
+            .Include(r => r.ValeurNutritive)
             .AsNoTracking()
             .FirstOrDefaultAsync(r => r.Id == id, annulation);
     }
@@ -40,6 +41,7 @@ public class RecetteQueryRepository : IRecetteRepository
             .Include(r => r.Etapes.OrderBy(e => e.NumeroEtape))
             .Include(r => r.RecetteCategories).ThenInclude(rc => rc.Categorie)
             .Include(r => r.RecetteEtiquettes).ThenInclude(re => re.Etiquette)
+            .Include(r => r.ValeurNutritive)
             .AsNoTracking()
             .FirstOrDefaultAsync(r => r.LienSecret == lienSecret, annulation);
     }
