@@ -27,6 +27,10 @@
                 <small class="text-muted">
                     ⏱️ @(Recette.TempsPreparation + Recette.TempsCuisson) min
                     &bull; @Recette.NombrePortions portion(s)
+                    @if (Recette is { AfficherValeurNutritive: true, ValeurNutritive.Calories: { } calories })
+                    {
+                        <text>&bull; @Math.Round(calories) kcal/portion</text>
+                    }
                 </small>
                 <span class="badge @BadgeDifficulte(Recette.Difficulte)">@Recette.Difficulte</span>
             </div>
