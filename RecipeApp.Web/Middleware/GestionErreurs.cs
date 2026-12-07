@@ -41,6 +41,7 @@ public class GestionErreurs
             UnauthorizedAccessException => StatusCodes.Status401Unauthorized,
             KeyNotFoundException => StatusCodes.Status404NotFound,
             ExtractionVideoException ev => ev.CodeHttp,
+            LimiteAppelsIADepasseeException => StatusCodes.Status429TooManyRequests,
             _ => StatusCodes.Status500InternalServerError
         };
 
