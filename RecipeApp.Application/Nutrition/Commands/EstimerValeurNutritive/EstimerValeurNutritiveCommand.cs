@@ -5,7 +5,7 @@ namespace RecipeApp.Application.Nutrition.Commands.EstimerValeurNutritive;
 
 /// <summary>
 /// Retourne la valeur nutritive d'une recette : depuis le cache en base si elle est à jour,
-/// sinon en la faisant estimer par l'IA puis en l'enregistrant.
+/// sinon (pour l'auteur seulement) en la faisant estimer par l'IA puis en l'enregistrant.
 /// </summary>
 /// <param name="RecetteId">Recette visée.</param>
 /// <param name="UtilisateurConnecteId">Utilisateur courant (null si anonyme).</param>

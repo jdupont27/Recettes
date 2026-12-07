@@ -165,7 +165,7 @@ else
                         }
                         else if (_valeurNutritive != null)
                         {
-                            if (!_valeurNutritive.EstAJour)
+                            if (_estAuteur && !_valeurNutritive.EstAJour)
                             {
                                 <div class="alert alert-warning small py-1 px-2">Les ingrédients ont changé depuis cette estimation.</div>
                             }
@@ -225,8 +225,8 @@ else
         {
             _valeurNutritive = _recette.ValeurNutritive;
 
-            // Première estimation (ou ingrédients modifiés) : on la calcule et elle est mise en cache
-            if (_valeurNutritive is null || !_valeurNutritive.EstAJour)
+            // Première estimation (ou ingrédients modifiés) : calculée et mise en cache, par l'auteur seulement
+            if (_estAuteur && (_valeurNutritive is null || !_valeurNutritive.EstAJour))
                 await EstimerValeurNutritive(forcer: false);
         }
     }

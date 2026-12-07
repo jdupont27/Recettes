@@ -142,15 +142,34 @@ public class EstimerValeurNutritiveCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_RecettePubliqueVisiteurAnonyme_PeutObtenirLEstimation()
+    public async Task Handle_VisiteurSansCache_NeDeclenchePasDeCalcul()
     {
         var recette = CreerRecetteAvecIngredients(Guid.NewGuid(), Visibilite.Publique);
-        var (handler, _, service) = Preparer(recette);
-        service.EstimerAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<IReadOnlyList<IngredientDto>>(), Arg.Any<CancellationToken>())
-            .Returns(new ValeurNutritiveDto { Calories = 150 });
+        var (handler, unites, service) = Preparer(recette);
 
         var resultat = await handler.Handle(new EstimerValeurNutritiveCommand(recette.Id, null), CancellationToken.None);
 
+        Assert.Null(resultat);
+        await service.DidNotReceiveWithAnyArgs().EstimerAsync(default!, default, default!, default);
+        await unites.DidNotReceive().SauvegarderAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_VisiteurAvecCache_ObtientLaValeurSansEcriture()
+    {
+        var recette = CreerRecetteAvecIngredients(Guid.NewGuid(), Visibilite.Publique);
+        recette.ValeurNutritive = new ValeurNutritive
+        {
+            RecetteId = recette.Id,
+            Calories = 150,
+            Empreinte = EmpreinteNutrition.Calculer(recette)
+        };
+        var (handler, unites, service) = Preparer(recette);
+
+        var resultat = await handler.Handle(new EstimerValeurNutritiveCommand(recette.Id, Guid.NewGuid()), CancellationToken.None);
+
         Assert.Equal(150m, resultat!.Calories);
+        await service.DidNotReceiveWithAnyArgs().EstimerAsync(default!, default, default!, default);
+        await unites.DidNotReceive().SauvegarderAsync(Arg.Any<CancellationToken>());
     }
 }

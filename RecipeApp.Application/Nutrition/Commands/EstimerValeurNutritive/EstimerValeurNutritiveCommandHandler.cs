@@ -42,6 +42,10 @@ public class EstimerValeurNutritiveCommandHandler : IRequestHandler<EstimerValeu
         if (existante is not null && existante.Empreinte == empreinte && !commande.Forcer)
             return MappeurValeurNutritive.VersDto(existante, estAJour: true);
 
+        // Seul l'auteur peut déclencher un calcul (écriture en base); les autres voient le cache tel quel
+        if (recette.AuteurId != commande.UtilisateurConnecteId)
+            return existante is null ? null : MappeurValeurNutritive.VersDto(existante, estAJour: false);
+
         var ingredients = recette.Ingredients
             .OrderBy(i => i.Ordre)
             .Select(i => new IngredientDto { Id = i.Id, Nom = i.Nom, Quantite = i.Quantite, Unite = i.Unite, Ordre = i.Ordre })
