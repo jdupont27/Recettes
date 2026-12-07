@@ -1,0 +1,69 @@
+@using RecipeApp.Application.Common.Ingredients
+@* Liste des ingrédients avec ajustement du nombre de portions et conversion d'unités *@
+
+<div class="d-flex justify-content-between align-items-center mt-4 mb-2 flex-wrap gap-2">
+    <h3 class="mb-0">Ingrédients</h3>
+    <div class="d-flex align-items-center gap-2 d-print-none">
+        <span class="small text-muted">Portions</span>
+        <div class="input-group input-group-sm" style="width:auto;">
+            <button class="btn btn-outline-secondary" type="button" @onclick="() => Changer(-1)" disabled="@(_portions <= 1)" aria-label="Moins de portions">−</button>
+            <span class="input-group-text fw-bold" style="min-width:2.5rem;justify-content:center;">@_portions</span>
+            <button class="btn btn-outline-secondary" type="button" @onclick="() => Changer(1)" disabled="@(_portions >= 99)" aria-label="Plus de portions">+</button>
+        </div>
+        @if (_portions != NombrePortions)
+        {
+            <button class="btn btn-link btn-sm p-0" type="button" @onclick="Reinitialiser">Original (@NombrePortions)</button>
+        }
+        <div class="btn-group btn-group-sm" role="group" aria-label="Système d'unités">
+            @foreach (var (systeme, libelle) in Systemes)
+            {
+                <button type="button" class="btn @(_systeme == systeme ? "btn-secondary" : "btn-outline-secondary")"
+                        @onclick="() => _systeme = systeme">@libelle</button>
+            }
+        </div>
+    </div>
+</div>
+@if (_portions != NombrePortions)
+{
+    <p class="small text-muted mb-2">Quantités ajustées pour @_portions portion@(_portions > 1 ? "s" : "") (recette originale : @NombrePortions).</p>
+}
+<ul class="list-group mb-4">
+    @foreach (var ingredient in Ingredients)
+    {
+        <li class="list-group-item">
+            <strong>@Afficher(ingredient)</strong> @ingredient.Nom
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<IngredientDto> Ingredients { get; set; } = [];
+    [Parameter, EditorRequired] public int NombrePortions { get; set; }
+
+    private int _portions;
+    private SystemeUnites _systeme = SystemeUnites.Original;
+
+    private static readonly (SystemeUnites, string)[] Systemes =
+    [
+        (SystemeUnites.Original, "Original"),
+        (SystemeUnites.Metrique, "Métrique"),
+        (SystemeUnites.Imperial, "Impérial")
+    ];
+
+    private string Afficher(IngredientDto ingredient)
+    {
+        var quantite = FormatageIngredient.MettreAEchelle(ingredient.Quantite, NombrePortions, _portions);
+        var (convertie, unite) = ConversionUnites.Convertir(quantite, ingredient.Unite, _systeme);
+        return FormatageIngredient.Formater(convertie, unite);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_portions == 0)
+            _portions = NombrePortions > 0 ? NombrePortions : 1;
+    }
+
+    private void Changer(int delta) => _portions = Math.Clamp(_portions + delta, 1, 99);
+
+    private void Reinitialiser() => _portions = NombrePortions;
+}
