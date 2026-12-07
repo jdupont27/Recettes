@@ -75,15 +75,7 @@ else
                 </div>
             }
 
-            <h3 class="mt-4">Ingrédients</h3>
-            <ul class="list-group mb-4">
-                @foreach (var ingredient in _recette.Ingredients)
-                {
-                    <li class="list-group-item">
-                        <strong>@FormatQuantite(ingredient.Quantite, ingredient.Unite)</strong> @ingredient.Nom
-                    </li>
-                }
-            </ul>
+            <ListeIngredients Ingredients="_recette.Ingredients" NombrePortions="_recette.NombrePortions" />
 
             <h3>Préparation</h3>
             <ol class="list-group list-group-numbered mb-4">
@@ -133,24 +125,5 @@ else
     {
         _recette = await Mediateur.Send(new ObtenirRecetteParLienQuery(Lien));
         _chargement = false;
-    }
-
-    private static string FormatQuantite(decimal quantite, UniteIngredient unite)
-    {
-        var qStr = quantite > 0 ? $"{quantite:G29} " : "";
-        var uStr = unite switch
-        {
-            UniteIngredient.Tasse => "tasse(s)",
-            UniteIngredient.Grammes => "g",
-            UniteIngredient.Kilogrammes => "kg",
-            UniteIngredient.Millilitres => "ml",
-            UniteIngredient.Litres => "L",
-            UniteIngredient.CuillereSoupe => "c. à soupe",
-            UniteIngredient.CuillereThe => "c. à thé",
-            UniteIngredient.Unite => string.Empty,
-            UniteIngredient.AuGout => "au goût",
-            _ => string.Empty
-        };
-        return $"{qStr}{uStr}".Trim();
     }
 }
