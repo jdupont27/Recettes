@@ -19,6 +19,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<Etiquette> Etiquettes => Set<Etiquette>();
     public DbSet<RecetteEtiquette> RecetteEtiquettes => Set<RecetteEtiquette>();
     public DbSet<ValeurNutritive> ValeursNutritives => Set<ValeurNutritive>();
+    public DbSet<Favori> Favoris => Set<Favori>();
+    public DbSet<NotePersonnelle> NotesPersonnelles => Set<NotePersonnelle>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -128,6 +130,29 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
                   .WithMany(e => e.RecetteEtiquettes)
                   .HasForeignKey(re => re.EtiquetteId)
                   .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Favoris et notes personnelles (clé composite utilisateur + recette)
+        // ⚠️ Toute modification ici doit être reflétée dans MiseAJourSchema (bases existantes).
+        modelBuilder.Entity<Favori>(entite =>
+        {
+            entite.ToTable("Favoris");
+            entite.HasKey(f => new { f.UtilisateurId, f.RecetteId });
+            entite.HasOne(f => f.Recette)
+                  .WithMany()
+                  .HasForeignKey(f => f.RecetteId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<NotePersonnelle>(entite =>
+        {
+            entite.ToTable("NotesPersonnelles");
+            entite.HasKey(n => new { n.UtilisateurId, n.RecetteId });
+            entite.Property(n => n.Texte).HasMaxLength(4000);
+            entite.HasOne(n => n.Recette)
+                  .WithMany()
+                  .HasForeignKey(n => n.RecetteId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
 
         // Configuration de Categorie

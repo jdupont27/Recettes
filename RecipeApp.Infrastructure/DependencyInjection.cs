@@ -51,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<IRecetteRepository, RecetteQueryRepository>();
         services.AddScoped<ICategorieRepository, CategorieRepository>();
         services.AddScoped<IEtiquetteRepository, EtiquetteRepository>();
+        services.AddScoped<IAnnotationsRepository, AnnotationsRepository>();
 
         // Unité de travail — contexte frais par commande (écriture atomique)
         services.AddTransient<IUnitesDeTravail, UnitesDeTravail>();

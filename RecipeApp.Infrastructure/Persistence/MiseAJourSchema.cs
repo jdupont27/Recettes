@@ -50,6 +50,38 @@ public static class MiseAJourSchema
             CONSTRAINT "FK_ValeursNutritives_Recettes_RecetteId" FOREIGN KEY ("RecetteId")
                 REFERENCES "Recettes" ("Id") ON DELETE CASCADE
         );
+        """,
+
+        // Favoris
+        """
+        CREATE TABLE IF NOT EXISTS "Favoris" (
+            "UtilisateurId" uuid NOT NULL,
+            "RecetteId" uuid NOT NULL,
+            "DateAjout" timestamp with time zone NOT NULL,
+            CONSTRAINT "PK_Favoris" PRIMARY KEY ("UtilisateurId", "RecetteId"),
+            CONSTRAINT "FK_Favoris_Recettes_RecetteId" FOREIGN KEY ("RecetteId")
+                REFERENCES "Recettes" ("Id") ON DELETE CASCADE
+        );
+        """,
+        """
+        CREATE INDEX IF NOT EXISTS "IX_Favoris_RecetteId" ON "Favoris" ("RecetteId");
+        """,
+
+        // Notes personnelles
+        """
+        CREATE TABLE IF NOT EXISTS "NotesPersonnelles" (
+            "UtilisateurId" uuid NOT NULL,
+            "RecetteId" uuid NOT NULL,
+            "Texte" character varying(4000) NULL,
+            "Evaluation" integer NULL,
+            "DateModification" timestamp with time zone NOT NULL,
+            CONSTRAINT "PK_NotesPersonnelles" PRIMARY KEY ("UtilisateurId", "RecetteId"),
+            CONSTRAINT "FK_NotesPersonnelles_Recettes_RecetteId" FOREIGN KEY ("RecetteId")
+                REFERENCES "Recettes" ("Id") ON DELETE CASCADE
+        );
+        """,
+        """
+        CREATE INDEX IF NOT EXISTS "IX_NotesPersonnelles_RecetteId" ON "NotesPersonnelles" ("RecetteId");
         """
     ];
 
