@@ -25,7 +25,11 @@ public class Recette
     public string? CheminImage { get; set; }
     public string? LienSecret { get; set; }
 
+    /// <summary>Indique si la valeur nutritive estimée doit être affichée sur la recette.</summary>
+    public bool AfficherValeurNutritive { get; set; }
+
     // Propriétés de navigation
+    public ValeurNutritive? ValeurNutritive { get; set; }
     public ICollection<Ingredient> Ingredients { get; set; } = new List<Ingredient>();
     public ICollection<EtapeRecette> Etapes { get; set; } = new List<EtapeRecette>();
     public ICollection<PartageRecette> Partages { get; set; } = new List<PartageRecette>();

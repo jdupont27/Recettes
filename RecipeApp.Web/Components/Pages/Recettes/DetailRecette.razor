@@ -2,6 +2,7 @@
 @using MediatR
 @using Microsoft.AspNetCore.Components.Authorization
 @using RecipeApp.Application.Recettes.Commands.GenererLienPartage
+@using RecipeApp.Application.Nutrition.Commands.EstimerValeurNutritive
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @inject IMediator Mediateur
 @inject AuthenticationStateProvider AuthState
@@ -146,6 +147,38 @@ else
                 </div>
             }
 
+            <!-- Valeur nutritive -->
+            @if (_recette.AfficherValeurNutritive)
+            {
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="card-title mb-0">Valeur nutritive</h6>
+                            @if (_estAuteur && _valeurNutritive != null && !_estimationEnCours)
+                            {
+                                <button class="btn btn-link btn-sm p-0 d-print-none" @onclick="() => EstimerValeurNutritive(true)">Recalculer</button>
+                            }
+                        </div>
+                        @if (_estimationEnCours)
+                        {
+                            <div class="small text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Estimation en cours...</div>
+                        }
+                        else if (_valeurNutritive != null)
+                        {
+                            if (_estAuteur && !_valeurNutritive.EstAJour)
+                            {
+                                <div class="alert alert-warning small py-1 px-2">Les ingrédients ont changé depuis cette estimation.</div>
+                            }
+                            <TableauValeurNutritive Valeur="_valeurNutritive" />
+                        }
+                        else if (!string.IsNullOrEmpty(_erreurNutrition))
+                        {
+                            <p class="small text-muted mb-0">@_erreurNutrition</p>
+                        }
+                    </div>
+                </div>
+            }
+
             @if (!string.IsNullOrEmpty(_recette.TypeCuisine))
             {
                 <div class="card mb-3">
@@ -173,6 +206,9 @@ else
     private bool _lienCopie;
     private Guid? _utilisateurId;
     private ModaleConfirmation? _modaleSuppression;
+    private ValeurNutritiveDto? _valeurNutritive;
+    private bool _estimationEnCours;
+    private string? _erreurNutrition;
 
     protected override async Task OnInitializedAsync()
     {
@@ -184,6 +220,39 @@ else
         _recette = await Mediateur.Send(new ObtenirRecetteParIdQuery(Id, _utilisateurId));
         _estAuteur = _recette?.AuteurId == _utilisateurId;
         _chargement = false;
+
+        if (_recette is { AfficherValeurNutritive: true })
+        {
+            _valeurNutritive = _recette.ValeurNutritive;
+
+            // Première estimation (ou ingrédients modifiés) : calculée et mise en cache, par l'auteur seulement
+            if (_estAuteur && (_valeurNutritive is null || !_valeurNutritive.EstAJour))
+                await EstimerValeurNutritive(forcer: false);
+        }
+    }
+
+    private async Task EstimerValeurNutritive(bool forcer)
+    {
+        _erreurNutrition = null;
+        _estimationEnCours = true;
+        StateHasChanged();
+
+        try
+        {
+            var resultat = await Mediateur.Send(new EstimerValeurNutritiveCommand(Id, _utilisateurId, forcer));
+            if (resultat != null)
+                _valeurNutritive = resultat;
+            else if (_valeurNutritive == null)
+                _erreurNutrition = "La valeur nutritive n'a pas pu être estimée pour le moment.";
+        }
+        catch (Exception)
+        {
+            _erreurNutrition = "La valeur nutritive n'a pas pu être estimée pour le moment.";
+        }
+        finally
+        {
+            _estimationEnCours = false;
+        }
     }
 
     private async Task SupprimerRecette()
