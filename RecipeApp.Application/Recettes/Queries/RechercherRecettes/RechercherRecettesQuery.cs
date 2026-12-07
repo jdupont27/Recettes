@@ -8,6 +8,12 @@ public record RechercherRecettesQuery : IRequest<ResultatPagine<RecetteDto>>
 {
     public string? TexteLibre { get; init; }
     public int? TempsMaxMinutes { get; init; }
+
+    /// <summary>Calories maximum par portion (recettes avec valeur nutritive seulement).</summary>
+    public decimal? CaloriesMaxParPortion { get; init; }
+
+    /// <summary>Protéines minimum par portion, en grammes (recettes avec valeur nutritive seulement).</summary>
+    public decimal? ProteinesMinParPortion { get; init; }
     public int? NombrePortions { get; init; }
     public Guid? CategorieId { get; init; }
     public string? TypeCuisine { get; init; }
