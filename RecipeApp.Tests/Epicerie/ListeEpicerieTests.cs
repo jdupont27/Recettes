@@ -25,7 +25,7 @@ public class ListeEpicerieTests
 
         Assert.Equal("3 tasses", Article(liste, "farine").Quantite);
         Assert.Equal("5", Article(liste, "oeufs").Quantite);
-        Assert.Equal(["Crêpes", "Gâteau"], Article(liste, "farine").Recettes);
+        Assert.Equal(new[] { "Crêpes", "Gâteau" }, Article(liste, "farine").Recettes);
     }
 
     [Fact]
