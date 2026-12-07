@@ -65,6 +65,30 @@
             }
         </div>
 
+        <!-- Importer depuis un lien -->
+        <div class="card mb-4 border-primary">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Importer depuis un site de recettes</h5>
+                <button class="btn btn-sm btn-outline-light" @onclick="() => _afficherImportUrl = !_afficherImportUrl">
+                    @(_afficherImportUrl ? "Masquer" : "Ouvrir")
+                </button>
+            </div>
+            @if (_afficherImportUrl)
+            {
+                <div class="card-body">
+                    <p class="text-muted small mb-3">Collez le lien d'une recette (Ricardo, Allrecipes, un blogue...). La plupart des sites fournissent la recette en format structuré : l'import est alors instantané. Sinon, Gemini analyse la page.</p>
+                    <div class="input-group input-group-sm">
+                        <input type="url" class="form-control" placeholder="https://..." @bind="_urlRecette" />
+                        <button class="btn btn-outline-primary" type="button" @onclick="ImporterDepuisUrl" disabled="@(string.IsNullOrWhiteSpace(_urlRecette) || _importUrlEnCours)">Importer</button>
+                    </div>
+                    @if (_importUrlEnCours)
+                    {
+                        <div class="mt-2"><span class="spinner-border spinner-border-sm me-2"></span> Import en cours...</div>
+                    }
+                </div>
+            }
+        </div>
+
         <!-- Informations générales -->
         <div class="card mb-4">
             <div class="card-header"><h5 class="mb-0">Informations générales</h5></div>
@@ -205,6 +229,9 @@
     private bool _afficherImportVideoIA;
     private bool _extractionVideoEnCours;
     private string? _urlYoutube;
+    private bool _afficherImportUrl;
+    private bool _importUrlEnCours;
+    private string? _urlRecette;
     private bool _sauvegarde;
     private string? _messageErreur;
 
@@ -344,6 +371,33 @@
         finally
         {
             _extractionVideoEnCours = false;
+        }
+    }
+
+    private async Task ImporterDepuisUrl()
+    {
+        _messageErreur = null;
+        if (string.IsNullOrWhiteSpace(_urlRecette))
+            return;
+
+        _importUrlEnCours = true;
+        try
+        {
+            var extraite = await Mediateur.Send(new RecipeApp.Application.Import.Commands.ImporterDepuisUrl.ImporterDepuisUrlCommand(_urlRecette));
+            AppliquerRecetteExtraite(extraite);
+            _afficherImportUrl = false;
+        }
+        catch (RecipeApp.Application.Exceptions.ImportUrlException ex)
+        {
+            _messageErreur = ex.Message;
+        }
+        catch (Exception)
+        {
+            _messageErreur = "L'import de la recette a échoué. Veuillez réessayer.";
+        }
+        finally
+        {
+            _importUrlEnCours = false;
         }
     }
 
