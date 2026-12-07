@@ -64,7 +64,10 @@ public static class ListeEpicerie
 
     public static string Normaliser(string nom)
     {
-        var decompose = nom.Trim().ToLowerInvariant().Normalize(NormalizationForm.FormD);
+        // « œ » et « æ » sont des ligatures que FormD ne décompose pas : « œufs » = « oeufs »
+        var decompose = nom.Trim().ToLowerInvariant()
+            .Replace("œ", "oe").Replace("æ", "ae")
+            .Normalize(NormalizationForm.FormD);
         var sansAccents = new StringBuilder(decompose.Length);
         foreach (var c in decompose)
         {
