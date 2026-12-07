@@ -76,6 +76,25 @@ public static class DependencyInjection
 
         services.AddHttpClient<IServiceVision, ServiceVision>();
 
+        // Import depuis une URL : pages web (protection SSRF) + repli Gemini
+        services.AddHttpClient(ServiceImportUrl.NomClientPages, client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(20);
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                ConnectCallback = ConnexionPublique.ConnecterAsync,
+                AllowAutoRedirect = true,
+                MaxAutomaticRedirections = 5,
+                AutomaticDecompression = System.Net.DecompressionMethods.All,
+                UseProxy = false
+            });
+        services.AddHttpClient(nameof(ServiceImportUrl), client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(60);
+        });
+        services.AddScoped<IServiceImportUrl, ServiceImportUrl>();
+
         // Timeout étendu : upload de la vidéo + attente du traitement (état ACTIVE) + génération peuvent prendre plusieurs minutes
         services.AddHttpClient<IServiceVisionVideo, ServiceVisionVideo>(client =>
         {

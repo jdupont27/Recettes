@@ -91,46 +91,55 @@ public class ServiceVision : IServiceVision
             var texteJson = candidat.Content.Parts?.FirstOrDefault()?.Text ?? "{}";
             _logger.LogInformation("JSON extrait Gemini : {Json}", texteJson);
 
-            // Nettoyer si entouré de backticks markdown
-            var texteNettoye = texteJson.Trim();
-            if (texteNettoye.StartsWith("```"))
-                texteNettoye = string.Join('\n', texteNettoye.Split('\n').Skip(1).SkipLast(1));
-
-            var raw = JsonSerializer.Deserialize<RecetteExtraiteRaw>(texteNettoye, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            }) ?? new RecetteExtraiteRaw();
-
-            return new RecetteExtraiteDto
-            {
-                Titre = raw.Titre ?? string.Empty,
-                Description = raw.Description,
-                TempsPreparation = raw.TempsPreparation,
-                TempsCuisson = raw.TempsCuisson,
-                NombrePortions = raw.NombrePortions > 0 ? raw.NombrePortions : 4,
-                Difficulte = raw.Difficulte,
-                TypeCuisine = raw.TypeCuisine,
-                Ingredients = raw.Ingredients?.Select((i, idx) => new IngredientDto
-                {
-                    Id = Guid.NewGuid(),
-                    Nom = i.Nom ?? string.Empty,
-                    Quantite = decimal.TryParse(i.Quantite, NumberStyles.Any, CultureInfo.InvariantCulture, out var q) ? q : 0,
-                    Unite = ParseUnite(i.Unite),
-                    Ordre = idx + 1
-                }).ToList() ?? new List<IngredientDto>(),
-                Etapes = raw.Etapes?.Select((e, idx) => new EtapeDto
-                {
-                    Id = Guid.NewGuid(),
-                    NumeroEtape = e.NumeroEtape > 0 ? e.NumeroEtape : idx + 1,
-                    Description = e.Description ?? string.Empty
-                }).ToList() ?? new List<EtapeDto>()
-            };
+            return ConvertirJsonRecette(texteJson);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erreur lors de l'analyse de la réponse Gemini : {Reponse}", contenu);
             return new RecetteExtraiteDto();
         }
+    }
+
+    /// <summary>
+    /// Convertit le JSON de recette produit par Gemini (format du prompt d'extraction) en DTO.
+    /// Partagé avec l'import depuis une URL (repli par IA).
+    /// </summary>
+    public static RecetteExtraiteDto ConvertirJsonRecette(string texteJson)
+    {
+        // Nettoyer si entouré de backticks markdown
+        var texteNettoye = texteJson.Trim();
+        if (texteNettoye.StartsWith("```"))
+            texteNettoye = string.Join('\n', texteNettoye.Split('\n').Skip(1).SkipLast(1));
+
+        var raw = JsonSerializer.Deserialize<RecetteExtraiteRaw>(texteNettoye, new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true
+        }) ?? new RecetteExtraiteRaw();
+
+        return new RecetteExtraiteDto
+        {
+            Titre = raw.Titre ?? string.Empty,
+            Description = raw.Description,
+            TempsPreparation = raw.TempsPreparation,
+            TempsCuisson = raw.TempsCuisson,
+            NombrePortions = raw.NombrePortions > 0 ? raw.NombrePortions : 4,
+            Difficulte = raw.Difficulte,
+            TypeCuisine = raw.TypeCuisine,
+            Ingredients = raw.Ingredients?.Select((i, idx) => new IngredientDto
+            {
+                Id = Guid.NewGuid(),
+                Nom = i.Nom ?? string.Empty,
+                Quantite = decimal.TryParse(i.Quantite, NumberStyles.Any, CultureInfo.InvariantCulture, out var q) ? q : 0,
+                Unite = ParseUnite(i.Unite),
+                Ordre = idx + 1
+            }).ToList() ?? new List<IngredientDto>(),
+            Etapes = raw.Etapes?.Select((e, idx) => new EtapeDto
+            {
+                Id = Guid.NewGuid(),
+                NumeroEtape = e.NumeroEtape > 0 ? e.NumeroEtape : idx + 1,
+                Description = e.Description ?? string.Empty
+            }).ToList() ?? new List<EtapeDto>()
+        };
     }
 
     private static UniteIngredient ParseUnite(string? unite) => unite?.ToLower() switch
