@@ -1,0 +1,245 @@
+@page "/recettes/{Id:guid}/cuisine"
+@using MediatR
+@using RecipeApp.Application.Common.Etapes
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@implements IAsyncDisposable
+@inject IMediator Mediateur
+@inject AuthenticationStateProvider AuthState
+@inject IJSRuntime JS
+
+<PageTitle>Mode cuisine — @(_recette?.Titre ?? "Recette")</PageTitle>
+
+@if (_chargement)
+{
+    <div class="text-center py-5"><div class="spinner-border text-success"></div></div>
+}
+else if (_recette == null || _recette.Etapes.Count == 0)
+{
+    <div class="alert alert-warning">Recette introuvable, accès non autorisé ou aucune étape à afficher.</div>
+}
+else
+{
+    var etape = _recette.Etapes[_index];
+    var durees = DetectionDurees.Trouver(etape.Description);
+
+    <div class="mode-cuisine mx-auto" style="max-width:800px;">
+        <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+            <a href="/recettes/@Id" class="btn btn-outline-secondary btn-sm">← Quitter</a>
+            <h1 class="h5 mb-0 text-truncate">@_recette.Titre</h1>
+            <button class="btn btn-outline-secondary btn-sm" @onclick="() => _afficherIngredients = !_afficherIngredients">
+                @(_afficherIngredients ? "Masquer" : "Ingrédients")
+            </button>
+        </div>
+
+        @if (_afficherIngredients)
+        {
+            <ul class="list-group mb-3">
+                @foreach (var ingredient in _recette.Ingredients)
+                {
+                    <li class="list-group-item py-1">
+                        <label class="d-flex gap-2 align-items-center mb-0">
+                            <input type="checkbox" class="form-check-input mt-0"
+                                   checked="@_ingredientsCoches.Contains(ingredient.Id)"
+                                   @onchange="e => Cocher(ingredient.Id, (bool)(e.Value ?? false))" />
+                            <span class="@(_ingredientsCoches.Contains(ingredient.Id) ? "text-decoration-line-through text-muted" : "")">
+                                <strong>@FormatQuantite(ingredient)</strong> @ingredient.Nom
+                            </span>
+                        </label>
+                    </li>
+                }
+            </ul>
+        }
+
+        <div class="progress mb-2" style="height:6px;" role="progressbar" aria-label="Progression">
+            <div class="progress-bar bg-success" style="width:@((_index + 1) * 100 / _recette.Etapes.Count)%"></div>
+        </div>
+        <p class="text-muted mb-2">Étape @(_index + 1) sur @_recette.Etapes.Count</p>
+
+        <div class="card mb-3">
+            <div class="card-body">
+                <p class="fs-3 mb-0" style="line-height:1.5;">@etape.Description</p>
+            </div>
+        </div>
+
+        @if (durees.Count > 0)
+        {
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                @foreach (var duree in durees)
+                {
+                    <button class="btn btn-outline-primary" @onclick="() => DemarrerMinuterie(duree, _index + 1)">
+                        ⏱ Minuterie @DetectionDurees.Formater(duree.Duree)
+                    </button>
+                }
+            </div>
+        }
+
+        <div class="d-flex gap-2 mb-4">
+            <button class="btn btn-outline-secondary btn-lg flex-fill" @onclick="Precedente" disabled="@(_index == 0)">← Précédente</button>
+            @if (_index < _recette.Etapes.Count - 1)
+            {
+                <button class="btn btn-success btn-lg flex-fill" @onclick="Suivante">Suivante →</button>
+            }
+            else
+            {
+                <a href="/recettes/@Id" class="btn btn-success btn-lg flex-fill">Terminé ✓</a>
+            }
+        </div>
+
+        @if (_minuteries.Count > 0)
+        {
+            <h2 class="h6">Minuteries</h2>
+            <ul class="list-group mb-3">
+                @foreach (var minuterie in _minuteries)
+                {
+                    var restant = minuterie.Restant(DateTimeOffset.UtcNow);
+                    <li class="list-group-item d-flex justify-content-between align-items-center @(restant <= TimeSpan.Zero ? "list-group-item-danger" : "")">
+                        <span>
+                            <span class="fw-bold fs-4 me-2 font-monospace">@DetectionDurees.Formater(restant)</span>
+                            <small class="text-muted">Étape @minuterie.NumeroEtape — @minuterie.Libelle</small>
+                        </span>
+                        <button class="btn btn-sm btn-outline-secondary" @onclick="() => _minuteries.Remove(minuterie)">
+                            @(restant <= TimeSpan.Zero ? "Arrêter" : "Annuler")
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+
+        <p class="small text-muted">
+            @(_ecranAllume ? "L'écran reste allumé pendant le mode cuisine." : "Votre navigateur ne permet pas de garder l'écran allumé.")
+        </p>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private RecetteDto? _recette;
+    private bool _chargement = true;
+    private int _index;
+    private bool _afficherIngredients;
+    private bool _ecranAllume;
+    private readonly HashSet<Guid> _ingredientsCoches = new();
+    private readonly List<Minuterie> _minuteries = new();
+    private readonly CancellationTokenSource _arret = new();
+
+    private sealed class Minuterie
+    {
+        public required DateTimeOffset Fin { get; init; }
+        public required string Libelle { get; init; }
+        public required int NumeroEtape { get; init; }
+        public bool Sonnee { get; set; }
+        public TimeSpan Restant(DateTimeOffset maintenant) => Fin - maintenant;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthState.GetAuthenticationStateAsync();
+        var claim = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+        Guid? utilisateurId = Guid.TryParse(claim?.Value, out var uid) ? uid : null;
+
+        _recette = await Mediateur.Send(new ObtenirRecetteParIdQuery(Id, utilisateurId));
+        _chargement = false;
+
+        _ = BouclerMinuteriesAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool premierRendu)
+    {
+        if (premierRendu)
+        {
+            try
+            {
+                _ecranAllume = await JS.InvokeAsync<bool>("modeCuisine.activerEcranAllume");
+                StateHasChanged();
+            }
+            catch (JSException) { }
+        }
+    }
+
+    private void Suivante()
+    {
+        if (_recette != null && _index < _recette.Etapes.Count - 1) _index++;
+    }
+
+    private void Precedente()
+    {
+        if (_index > 0) _index--;
+    }
+
+    private void Cocher(Guid id, bool coche)
+    {
+        if (coche) _ingredientsCoches.Add(id);
+        else _ingredientsCoches.Remove(id);
+    }
+
+    private void DemarrerMinuterie(DureeDetectee duree, int numeroEtape)
+    {
+        _minuteries.Add(new Minuterie
+        {
+            Fin = DateTimeOffset.UtcNow + duree.Duree,
+            Libelle = duree.Texte,
+            NumeroEtape = numeroEtape
+        });
+    }
+
+    /// <summary>Rafraîchit l'affichage chaque seconde et sonne à la fin des minuteries.</summary>
+    private async Task BouclerMinuteriesAsync()
+    {
+        using var horloge = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await horloge.WaitForNextTickAsync(_arret.Token))
+            {
+                // Tout se passe sur le fil du circuit : pas d'accès concurrent à la liste
+                await InvokeAsync(async () =>
+                {
+                    if (_minuteries.Count == 0) return;
+
+                    var maintenant = DateTimeOffset.UtcNow;
+                    var aSonner = _minuteries.Where(m => !m.Sonnee && m.Restant(maintenant) <= TimeSpan.Zero).ToList();
+                    foreach (var minuterie in aSonner)
+                        minuterie.Sonnee = true;
+
+                    StateHasChanged();
+                    if (aSonner.Count > 0)
+                    {
+                        try { await JS.InvokeVoidAsync("modeCuisine.sonner"); }
+                        catch (JSException) { }
+                    }
+                });
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (JSDisconnectedException) { }
+    }
+
+    private static string FormatQuantite(IngredientDto ingredient)
+    {
+        if (ingredient.Unite == UniteIngredient.AuGout) return "au goût";
+        if (ingredient.Quantite <= 0) return string.Empty;
+        var unite = ingredient.Unite switch
+        {
+            UniteIngredient.Tasse => "tasse(s)",
+            UniteIngredient.Grammes => "g",
+            UniteIngredient.Kilogrammes => "kg",
+            UniteIngredient.Millilitres => "ml",
+            UniteIngredient.Litres => "L",
+            UniteIngredient.CuillereSoupe => "c. à soupe",
+            UniteIngredient.CuillereThe => "c. à thé",
+            UniteIngredient.Livres => "lb",
+            UniteIngredient.Onces => "oz",
+            UniteIngredient.Pincee => "pincée(s)",
+            _ => string.Empty
+        };
+        return $"{ingredient.Quantite:0.##} {unite}".Trim();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _arret.Cancel();
+        try { await JS.InvokeVoidAsync("modeCuisine.desactiverEcranAllume"); }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+    }
+}
