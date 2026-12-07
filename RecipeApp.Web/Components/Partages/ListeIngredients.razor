@@ -1,5 +1,5 @@
 @using RecipeApp.Application.Common.Ingredients
-@* Liste des ingrédients avec ajustement du nombre de portions *@
+@* Liste des ingrédients avec ajustement du nombre de portions et conversion d'unités *@
 
 <div class="d-flex justify-content-between align-items-center mt-4 mb-2 flex-wrap gap-2">
     <h3 class="mb-0">Ingrédients</h3>
@@ -14,6 +14,13 @@
         {
             <button class="btn btn-link btn-sm p-0" type="button" @onclick="Reinitialiser">Original (@NombrePortions)</button>
         }
+        <div class="btn-group btn-group-sm" role="group" aria-label="Système d'unités">
+            @foreach (var (systeme, libelle) in Systemes)
+            {
+                <button type="button" class="btn @(_systeme == systeme ? "btn-secondary" : "btn-outline-secondary")"
+                        @onclick="() => _systeme = systeme">@libelle</button>
+            }
+        </div>
     </div>
 </div>
 @if (_portions != NombrePortions)
@@ -24,7 +31,7 @@
     @foreach (var ingredient in Ingredients)
     {
         <li class="list-group-item">
-            <strong>@FormatageIngredient.Formater(FormatageIngredient.MettreAEchelle(ingredient.Quantite, NombrePortions, _portions), ingredient.Unite)</strong> @ingredient.Nom
+            <strong>@Afficher(ingredient)</strong> @ingredient.Nom
         </li>
     }
 </ul>
@@ -34,6 +41,21 @@
     [Parameter, EditorRequired] public int NombrePortions { get; set; }
 
     private int _portions;
+    private SystemeUnites _systeme = SystemeUnites.Original;
+
+    private static readonly (SystemeUnites, string)[] Systemes =
+    [
+        (SystemeUnites.Original, "Original"),
+        (SystemeUnites.Metrique, "Métrique"),
+        (SystemeUnites.Imperial, "Impérial")
+    ];
+
+    private string Afficher(IngredientDto ingredient)
+    {
+        var quantite = FormatageIngredient.MettreAEchelle(ingredient.Quantite, NombrePortions, _portions);
+        var (convertie, unite) = ConversionUnites.Convertir(quantite, ingredient.Unite, _systeme);
+        return FormatageIngredient.Formater(convertie, unite);
+    }
 
     protected override void OnParametersSet()
     {
