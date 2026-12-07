@@ -1,0 +1,213 @@
+@page "/epicerie"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using MediatR
+@using RecipeApp.Application.Common.Epicerie
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IMediator Mediateur
+@inject AuthenticationStateProvider AuthState
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Liste d'épicerie</PageTitle>
+
+<h1 class="mb-4">Liste d'épicerie</h1>
+
+<div class="row g-4">
+    <div class="col-lg-5 d-print-none">
+        <div class="card mb-4">
+            <div class="card-header"><h5 class="mb-0">Choisir des recettes</h5></div>
+            <div class="card-body">
+                <div class="input-group mb-3">
+                    <input type="search" class="form-control" placeholder="Rechercher une recette..."
+                           @bind="_recherche" @bind:event="oninput" @onkeydown="ToucheRecherche" />
+                    <button class="btn btn-outline-secondary" type="button" @onclick="Rechercher">Rechercher</button>
+                </div>
+
+                @if (_resultats.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Aucune recette trouvée.</p>
+                }
+                else
+                {
+                    <ul class="list-group">
+                        @foreach (var recette in _resultats)
+                        {
+                            var dejaChoisie = _selection.Any(s => s.Recette.Id == recette.Id);
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>@recette.Titre</span>
+                                <button class="btn btn-sm @(dejaChoisie ? "btn-success" : "btn-outline-success")"
+                                        disabled="@dejaChoisie" @onclick="() => Ajouter(recette)">
+                                    @(dejaChoisie ? "Ajoutée" : "Ajouter")
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+
+        @if (_selection.Count > 0)
+        {
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0">Recettes choisies</h5></div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var choix in _selection)
+                    {
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <span class="fw-semibold">@choix.Recette.Titre</span>
+                                <button class="btn btn-sm btn-outline-danger" @onclick="() => Retirer(choix)" aria-label="Retirer">✕</button>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 mt-1">
+                                <label class="small text-muted mb-0" for="portions_@choix.Recette.Id">Portions</label>
+                                <input id="portions_@choix.Recette.Id" type="number" min="1" max="99"
+                                       class="form-control form-control-sm" style="width:5rem;"
+                                       value="@choix.Portions" @onchange="e => ChangerPortions(choix, e.Value)" />
+                                <span class="small text-muted">(recette : @choix.Recette.NombrePortions)</span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">À acheter</h5>
+                @if (_articles.Count > 0)
+                {
+                    <div class="d-flex gap-2 d-print-none">
+                        <button class="btn btn-sm btn-outline-secondary" @onclick="Copier">@(_copie ? "Copiée !" : "Copier")</button>
+                        <button class="btn btn-sm btn-outline-secondary" @onclick="Imprimer">Imprimer</button>
+                    </div>
+                }
+            </div>
+            @if (_articles.Count == 0)
+            {
+                <div class="card-body text-muted">Ajoutez des recettes pour générer la liste.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var article in _articles)
+                    {
+                        var achete = _achetes.Contains(article.Nom);
+                        <li class="list-group-item">
+                            <label class="d-flex gap-2 align-items-start mb-0">
+                                <input type="checkbox" class="form-check-input mt-1" checked="@achete"
+                                       @onchange="e => Cocher(article.Nom, (bool)(e.Value ?? false))" />
+                                <span class="@(achete ? "text-decoration-line-through text-muted" : "")">
+                                    @if (!string.IsNullOrEmpty(article.Quantite))
+                                    {
+                                        <strong>@article.Quantite</strong>
+                                    }
+                                    @article.Nom
+                                    @if (article.Recettes.Count > 1)
+                                    {
+                                        <small class="text-muted d-block">@string.Join(", ", article.Recettes)</small>
+                                    }
+                                </span>
+                            </label>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private sealed class Choix
+    {
+        public required RecetteDto Recette { get; init; }
+        public int Portions { get; set; }
+    }
+
+    private Guid _utilisateurId;
+    private string? _recherche;
+    private List<RecetteDto> _resultats = new();
+    private readonly List<Choix> _selection = new();
+    private IReadOnlyList<ArticleEpicerie> _articles = [];
+    private readonly HashSet<string> _achetes = new();
+    private bool _copie;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthState.GetAuthenticationStateAsync();
+        var claim = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(claim?.Value, out _utilisateurId))
+        {
+            Navigation.NavigateTo("/compte/connexion");
+            return;
+        }
+
+        await Rechercher();
+    }
+
+    private async Task Rechercher()
+    {
+        var resultat = await Mediateur.Send(new RechercherRecettesQuery
+        {
+            TexteLibre = string.IsNullOrWhiteSpace(_recherche) ? null : _recherche.Trim(),
+            UtilisateurConnecteId = _utilisateurId,
+            IncluirePubliques = true,
+            TaillePage = 20
+        });
+        _resultats = resultat.Elements.ToList();
+    }
+
+    private async Task ToucheRecherche(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await Rechercher();
+    }
+
+    private void Ajouter(RecetteDto recette)
+    {
+        if (_selection.Any(s => s.Recette.Id == recette.Id)) return;
+        _selection.Add(new Choix { Recette = recette, Portions = Math.Max(1, recette.NombrePortions) });
+        Recalculer();
+    }
+
+    private void Retirer(Choix choix)
+    {
+        _selection.Remove(choix);
+        Recalculer();
+    }
+
+    private void ChangerPortions(Choix choix, object? valeur)
+    {
+        if (int.TryParse(valeur?.ToString(), out var portions))
+            choix.Portions = Math.Clamp(portions, 1, 99);
+        Recalculer();
+    }
+
+    private void Cocher(string nom, bool coche)
+    {
+        if (coche) _achetes.Add(nom);
+        else _achetes.Remove(nom);
+    }
+
+    private void Recalculer()
+    {
+        _articles = ListeEpicerie.Construire(_selection.Select(s => new RecettePourEpicerie(
+            s.Recette.Titre,
+            s.Recette.Ingredients,
+            s.Recette.NombrePortions > 0 ? (decimal)s.Portions / s.Recette.NombrePortions : 1)));
+        _achetes.RemoveWhere(nom => _articles.All(a => a.Nom != nom));
+    }
+
+    private async Task Copier()
+    {
+        var texte = ListeEpicerie.EnTexte(_articles.Where(a => !_achetes.Contains(a.Nom)));
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", texte);
+        _copie = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        _copie = false;
+    }
+
+    private async Task Imprimer() => await JS.InvokeVoidAsync("print");
+}
