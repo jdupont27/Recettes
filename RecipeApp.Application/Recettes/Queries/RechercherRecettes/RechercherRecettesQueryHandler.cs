@@ -20,6 +20,8 @@ public class RechercherRecettesQueryHandler : IRequestHandler<RechercherRecettes
         {
             TexteLibre = requete.TexteLibre,
             TempsMaxMinutes = requete.TempsMaxMinutes,
+            CaloriesMaxParPortion = requete.CaloriesMaxParPortion,
+            ProteinesMinParPortion = requete.ProteinesMinParPortion,
             NombrePortions = requete.NombrePortions,
             CategorieId = requete.CategorieId,
             TypeCuisine = requete.TypeCuisine,
