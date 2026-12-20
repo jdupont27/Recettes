@@ -82,6 +82,12 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromMinutes(2);
         });
 
+        // Estimation de la valeur nutritive (même clé et même modèle Gemini)
+        services.AddHttpClient<IServiceNutrition, ServiceNutritionGemini>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(60);
+        });
+
         // Timeout étendu : upload de la vidéo + attente du traitement (état ACTIVE) + génération peuvent prendre plusieurs minutes
         services.AddHttpClient<IServiceVisionVideo, ServiceVisionVideo>(client =>
         {
