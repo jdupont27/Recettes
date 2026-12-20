@@ -7,8 +7,13 @@
 
 <div class="row justify-content-center">
     <div class="col-lg-9">
-        <h1 class="mb-2">Thème visuel</h1>
-        <p class="text-muted mb-4">Choisissez l'apparence pour votre compte.</p>
+        <header class="mag-entete-page">
+            <div>
+                <span class="mag-kicker">Mon compte</span>
+                <h1>Thème visuel</h1>
+            </div>
+            <span class="mag-meta">Choisissez l'apparence de votre carnet.</span>
+        </header>
 
         <form method="post" action="/compte/theme/enregistrer">
             <AntiforgeryToken />
@@ -18,6 +23,14 @@
                     <div class="col-md-6 col-lg-3">
                         <label class="card h-100 carte-theme-option" style="cursor:pointer;">
                             <div class="card-body">
+                                <span class="apercu-theme @Layout.MainLayout.ClasseDuTheme(option.Valeur)" aria-hidden="true">
+                                    <span class="apercu-theme-barre"></span>
+                                    <span class="apercu-theme-corps">
+                                        <span class="apercu-theme-titre">Tarte à l'érable</span>
+                                        <span class="apercu-theme-texte">45 min · 8 portions</span>
+                                        <span class="apercu-theme-bouton">Voir</span>
+                                    </span>
+                                </span>
                                 <div class="form-check mb-2">
                                     <input type="radio" name="theme" value="@((int)option.Valeur)"
                                            checked="@(_themeActuel == option.Valeur)"
@@ -31,7 +44,7 @@
                 }
             </div>
 
-            <button type="submit" class="btn btn-success mt-4">Enregistrer</button>
+            <button type="submit" class="btn btn-accent mt-4">Enregistrer</button>
         </form>
     </div>
 </div>
@@ -41,10 +54,10 @@
 
     private readonly List<(ThemeVisuel Valeur, string Nom, string Description)> _options = new()
     {
-        (ThemeVisuel.Classique, "Classique", "L'apparence d'origine."),
-        (ThemeVisuel.ChaleureuxArtisanal, "Chaleureux artisanal", "Crème et terracotta, esprit cahier de recettes fait main."),
-        (ThemeVisuel.EpureMinimaliste, "Épuré minimaliste", "Blanc cassé, un seul accent, léger et rapide à lire."),
-        (ThemeVisuel.EditorialMagazine, "Éditorial magazine", "Fond sombre, gros titres, ton revue de cuisine.")
+        (ThemeVisuel.Classique, "Magazine", "Blanc, rouge et grands titres : l'apparence par défaut."),
+        (ThemeVisuel.ChaleureuxArtisanal, "Chaleureux artisanal", "Crème et terracotta, coins arrondis, esprit cahier fait main."),
+        (ThemeVisuel.EpureMinimaliste, "Épuré minimaliste", "Blanc cassé, un seul accent sauge, léger et rapide à lire."),
+        (ThemeVisuel.EditorialMagazine, "Magazine de nuit", "Fond sombre, titres italiques, accent moutarde.")
     };
 
     protected override async Task OnInitializedAsync()

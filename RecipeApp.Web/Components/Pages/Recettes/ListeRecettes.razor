@@ -7,14 +7,24 @@
 
 <PageTitle>Recettes</PageTitle>
 
-<h1 class="mb-4">Recettes</h1>
+<header class="mag-entete-page">
+    <div>
+        <span class="mag-kicker">Le carnet</span>
+        <h1>@TitrePage</h1>
+    </div>
+    @if (!_chargement)
+    {
+        <span class="mag-meta">@(_total == 1 ? "1 recette" : $"{_total} recettes")</span>
+    }
+</header>
 
-<FiltreRecherche OnFiltreChange="AppliquerFiltre" Categories="_categories" Etiquettes="_etiquettes" />
+<FiltreRecherche @key="_cleFiltre" OnFiltreChange="AppliquerFiltre" Categories="_categories" Etiquettes="_etiquettes"
+                 TexteInitial="@Q" CategorieInitiale="Categorie" />
 
 @if (_chargement)
 {
     <div class="text-center py-5">
-        <div class="spinner-border text-success"></div>
+        <div class="spinner-border"></div>
     </div>
 }
 else if (!_recettes.Any())
@@ -23,31 +33,27 @@ else if (!_recettes.Any())
 }
 else
 {
-    <div class="row row-cols-1 row-cols-md-3 g-4 mt-2">
+    <div class="mag-grille">
         @foreach (var recette in _recettes)
         {
-            <div class="col">
-                <CarteRecette Recette="recette" />
-            </div>
+            <CarteRecette Recette="recette" />
         }
     </div>
 
     @if (_nombrePages > 1)
     {
-        <nav class="mt-4 d-flex justify-content-center">
+        <nav class="mt-5 d-flex justify-content-center" aria-label="Pages de résultats">
             <ul class="pagination">
                 @for (int p = 1; p <= _nombrePages; p++)
                 {
                     var numPage = p;
                     <li class="page-item @(numPage == _pageCourante ? "active" : "")">
-                        <button class="page-link" @onclick="() => ChangerPage(numPage)">@numPage</button>
+                        <button class="page-link" aria-current="@(numPage == _pageCourante ? "page" : null)" @onclick="() => ChangerPage(numPage)">@numPage</button>
                     </li>
                 }
             </ul>
         </nav>
     }
-
-    <p class="text-muted text-center">@_total recette(s) trouvée(s)</p>
 }
 
 @code {
@@ -60,8 +66,48 @@ else
     private int _nombrePages;
     private RechercherRecettesQuery _filtreActuel = new() { IncluirePubliques = true, TaillePage = 12 };
     private Guid? _utilisateurId;
+    private bool _initialise;
+    private string _cleFiltre = string.Empty;
 
-    protected override async Task OnInitializedAsync()
+    /// <summary>Recherche venue de l'en-tête (/recettes?q=...).</summary>
+    [SupplyParameterFromQuery(Name = "q")] public string? Q { get; set; }
+
+    /// <summary>Rubrique venue du menu (/recettes?categorie=...).</summary>
+    [SupplyParameterFromQuery(Name = "categorie")] public Guid? Categorie { get; set; }
+
+    private string TitrePage =>
+        _filtreActuel.CategorieId is { } id && _categories.FirstOrDefault(c => c.Id == id) is { } cat
+            ? cat.Nom
+            : "Toutes les recettes";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Le menu et la recherche de l'en-tête changent seulement l'adresse :
+        // on repart des filtres de l'adresse quand elle change.
+        var cle = $"{Q}|{Categorie}";
+        if (_initialise && cle == _cleFiltre)
+            return;
+
+        _cleFiltre = cle;
+        _filtreActuel = new RechercherRecettesQuery
+        {
+            IncluirePubliques = true,
+            TaillePage = 12,
+            TexteLibre = string.IsNullOrWhiteSpace(Q) ? null : Q,
+            CategorieId = Categorie
+        };
+        _pageCourante = 1;
+
+        if (!_initialise)
+        {
+            await InitialiserAsync();
+            _initialise = true;
+        }
+
+        await ChargerRecettes();
+    }
+
+    private async Task InitialiserAsync()
     {
         var authState = await AuthState.GetAuthenticationStateAsync();
         var user = authState.User;
@@ -73,7 +119,6 @@ else
         }
 
         await ChargerCategoriesEtEtiquettes();
-        await ChargerRecettes();
     }
 
     private async Task ChargerCategoriesEtEtiquettes()
@@ -95,7 +140,7 @@ else
 
     private async Task AppliquerFiltre(RechercherRecettesQuery filtre)
     {
-        _filtreActuel = filtre;
+        _filtreActuel = filtre with { TaillePage = 12 };
         _pageCourante = 1;
         await ChargerRecettes();
     }

@@ -1,54 +1,85 @@
+@using MediatR
 @using Microsoft.AspNetCore.Components.Authorization
+@inject IMediator Mediateur
+@inject NavigationManager Navigation
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-success">
-    <div class="container">
-        <a class="navbar-brand fw-bold" href="/"></a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav me-auto">
-                <li class="nav-item">
-                    <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">Accueil</NavLink>
-                </li>
-                <li class="nav-item">
-                    <NavLink class="nav-link" href="/recettes">Recettes</NavLink>
-                </li>
-                <AuthorizeView>
-                    <Authorized>
-                        <li class="nav-item">
-                            <NavLink class="nav-link" href="/mes-recettes">Mes recettes</NavLink>
-                        </li>
-                        <li class="nav-item">
-                            <NavLink class="nav-link" href="/recettes/creer">+ Nouvelle recette</NavLink>
-                        </li>
-                    </Authorized>
-                </AuthorizeView>
-            </ul>
-            <ul class="navbar-nav">
-                <AuthorizeView>
-                    <Authorized>
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
-                                @context.User.Identity?.Name
-                            </a>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li><a class="dropdown-item" href="/compte/profil">Profil</a></li>
-                                <li><a class="dropdown-item" href="/compte/theme">Thème</a></li>
-                                <li><a class="dropdown-item" href="/compte/deconnexion">Déconnexion</a></li>
-                            </ul>
-                        </li>
-                    </Authorized>
-                    <NotAuthorized>
-                        <li class="nav-item">
-                            <NavLink class="nav-link" href="/compte/connexion">Connexion</NavLink>
-                        </li>
-                        <li class="nav-item">
-                            <NavLink class="nav-link" href="/compte/inscription">Inscription</NavLink>
-                        </li>
-                    </NotAuthorized>
-                </AuthorizeView>
-            </ul>
-        </div>
+<header class="mag-header">
+    <div class="mag-header-haut">
+        <form class="mag-recherche" role="search" method="get" action="/recettes">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            <label for="recherche-entete" class="mag-visually-hidden">Rechercher une recette</label>
+            <input id="recherche-entete" type="search" name="q" placeholder="Une recette, un ingrédient" autocomplete="off" />
+        </form>
+        <AuthorizeView>
+            <Authorized>
+                <a href="/recettes/creer" class="btn btn-accent">+ Nouvelle recette</a>
+            </Authorized>
+            <NotAuthorized>
+                <a href="/compte/inscription" class="btn btn-accent">Créer un compte</a>
+            </NotAuthorized>
+        </AuthorizeView>
     </div>
-</nav>
+    <nav class="mag-menu" aria-label="Rubriques">
+        <a href="/" class="@Actif(EstAccueil)" aria-current="@Courant(EstAccueil)">Accueil</a>
+        <a href="/recettes" class="@Actif(EstToutes)" aria-current="@Courant(EstToutes)">Toutes les recettes</a>
+        @foreach (var categorie in _rubriques)
+        {
+            var actif = EstCategorie(categorie.Id);
+            <a href="/recettes?categorie=@categorie.Id" class="@Actif(actif)" aria-current="@Courant(actif)">@categorie.Nom</a>
+        }
+        <AuthorizeView>
+            <Authorized>
+                <a href="/mes-recettes" class="@Actif(EstChemin("mes-recettes"))" aria-current="@Courant(EstChemin("mes-recettes"))">Mes recettes</a>
+            </Authorized>
+        </AuthorizeView>
+    </nav>
+</header>
+
+@code {
+    // Rubriques mises en avant dans le menu, dans cet ordre si elles existent.
+    private static readonly string[] RubriquesPreferees =
+        { "Plat principal", "Soupe", "Dessert", "Salade", "Entrée", "Légumes" };
+
+    private const int NombreMaxRubriques = 5;
+
+    private List<CategorieDto> _rubriques = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var categories = await Mediateur.Send(new ObtenirCategoriesQuery());
+            _rubriques = categories
+                .OrderBy(c => Array.IndexOf(RubriquesPreferees, c.Nom) is var i && i >= 0 ? i : int.MaxValue)
+                .ThenBy(c => c.Nom)
+                .Take(NombreMaxRubriques)
+                .ToList();
+        }
+        catch (Exception)
+        {
+            // Le menu reste utilisable sans les rubriques si la base ne répond pas.
+            _rubriques = new();
+        }
+    }
+
+    private Uri UriCourante => new(Navigation.Uri);
+
+    private string Chemin => UriCourante.AbsolutePath.Trim('/');
+
+    private string? CategorieCourante =>
+        Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(UriCourante.Query)
+            .TryGetValue("categorie", out var valeur) ? valeur.ToString() : null;
+
+    private bool EstAccueil => Chemin.Length == 0;
+
+    private bool EstToutes => Chemin == "recettes" && string.IsNullOrEmpty(CategorieCourante);
+
+    private bool EstCategorie(Guid id) =>
+        Chemin == "recettes" && string.Equals(CategorieCourante, id.ToString(), StringComparison.OrdinalIgnoreCase);
+
+    private bool EstChemin(string chemin) => Chemin == chemin;
+
+    private static string? Actif(bool actif) => actif ? "active" : null;
+
+    private static string? Courant(bool actif) => actif ? "page" : null;
+}

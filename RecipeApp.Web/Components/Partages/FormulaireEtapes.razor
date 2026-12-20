@@ -14,7 +14,7 @@
              style="cursor: grab;">
 
             <div class="col-auto text-center">
-                <span class="badge bg-success rounded-pill mt-2 d-block" style="font-size:1rem;min-width:2rem;">@(index + 1)</span>
+                <span class="mag-numero-etape">@(index + 1)</span>
                 @if (etape.TimestampSecondes.HasValue)
                 {
                     <span class="text-muted small" title="Moment dans la vidéo source">@FormatTimestamp(etape.TimestampSecondes.Value)</span>
@@ -28,7 +28,7 @@
                           @onchange="e => { etape.Description = e.Value?.ToString() ?? string.Empty; NotifierChangement(); }"></textarea>
             </div>
             <div class="col-auto">
-                <button type="button" class="btn btn-sm btn-outline-danger mt-1" @onclick="() => Supprimer(index)" disabled="@(Etapes.Count <= 1)">−</button>
+                <button type="button" class="btn btn-sm btn-outline-danger mt-1" @onclick="() => Supprimer(index)" disabled="@(Etapes.Count <= 1)" aria-label="Supprimer l'étape @(index + 1)">−</button>
             </div>
         </div>
     }

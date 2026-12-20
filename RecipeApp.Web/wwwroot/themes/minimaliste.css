@@ -1,105 +1,36 @@
-/* Thème "Épuré minimaliste" — blanc cassé, accent sauge unique, Space Grotesk + Work Sans */
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Work+Sans:wght@400;500&display=swap');
+/* Thème "Épuré minimaliste" — blanc cassé, accent sauge unique, Space Grotesk + Work Sans.
+   Ne redéfinit que les variables du design magazine (voir app.css). */
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Work+Sans:wght@400;500;600;700&display=swap');
 
-.theme-minimaliste {
+.mag.theme-minimaliste,
+.apercu-theme.theme-minimaliste {
     --tv-bg: oklch(99% 0.003 95);
     --tv-surface: oklch(99% 0.003 95);
+    --tv-surface-2: oklch(96.5% 0.004 95);
+    --tv-tint: oklch(95.5% 0.02 155);
+    --tv-placeholder: oklch(93% 0.006 95);
     --tv-ink: oklch(14% 0 0);
-    --tv-ink-muted: oklch(50% 0 0);
+    --tv-ink-soft: oklch(30% 0 0);
+    --tv-ink-muted: oklch(48% 0 0);
     --tv-border: oklch(90% 0 0);
+    --tv-border-strong: oklch(82% 0 0);
+    --tv-rule: oklch(14% 0 0);
     --tv-accent: oklch(42% 0.11 155);
+    --tv-accent-hover: oklch(32% 0.1 155);
     --tv-accent-ink: oklch(99% 0 0);
+    --tv-topbar-bg: oklch(95% 0.003 95);
+    --tv-topbar-ink: oklch(14% 0 0);
+    --tv-dot: oklch(82% 0 0);
+
     --tv-font-body: 'Work Sans', system-ui, sans-serif;
-    --tv-font-display: 'Space Grotesk', sans-serif;
-
-    background: var(--tv-bg);
-    color: var(--tv-ink);
-    font-family: var(--tv-font-body);
-    min-height: 100vh;
+    --tv-font-display: 'Space Grotesk', system-ui, sans-serif;
+    --tv-display-weight: 500;
+    --tv-radius: 2px;
+    --tv-tracking: .1em;
 }
 
-.theme-minimaliste h1, .theme-minimaliste h2, .theme-minimaliste h3,
-.theme-minimaliste .card-title, .theme-minimaliste .navbar-brand {
-    font-family: var(--tv-font-display);
+/* Les numéros d'étapes en italique ne vont pas avec une police sans empattement */
+.mag.theme-minimaliste .mag-etapes li::before {
+    font-style: normal;
     font-weight: 500;
-    letter-spacing: -.01em;
-}
-
-.theme-minimaliste a { color: var(--tv-accent); }
-.theme-minimaliste a:hover { color: oklch(32% 0.1 155); }
-.theme-minimaliste .text-muted { color: var(--tv-ink-muted) !important; }
-
-.theme-minimaliste .navbar {
-    background: var(--tv-bg) !important;
-    border-bottom: 1px solid var(--tv-border);
-}
-.theme-minimaliste .navbar-dark .navbar-brand,
-.theme-minimaliste .navbar-dark .nav-link {
-    color: var(--tv-ink) !important;
-    text-transform: uppercase;
-    letter-spacing: .08em;
-    font-size: .85rem;
-}
-.theme-minimaliste .navbar-dark .nav-link:hover { color: var(--tv-accent) !important; }
-.theme-minimaliste .navbar-toggler {
-    --bs-navbar-toggler-border-color: var(--tv-border);
-}
-.theme-minimaliste .navbar-toggler-icon {
-    --bs-navbar-toggler-icon-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%2833, 37, 41, 0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
-}
-
-.theme-minimaliste .card {
-    background: var(--tv-surface);
-    border: none;
-    border-radius: 0;
-    border-bottom: 1px solid var(--tv-border);
-    box-shadow: none !important;
-}
-
-.theme-minimaliste .btn-success {
-    --bs-btn-hover-bg: oklch(32% 0.1 155);
-    --bs-btn-hover-border-color: oklch(32% 0.1 155);
-    background-color: var(--tv-accent);
-    border-color: var(--tv-accent);
-    border-radius: 2px;
-    color: #fff !important;
-}
-.theme-minimaliste .btn-outline-success {
-    --bs-btn-color: var(--tv-accent);
-    --bs-btn-border-color: var(--tv-accent);
-    --bs-btn-hover-bg: var(--tv-accent);
-    --bs-btn-hover-border-color: var(--tv-accent);
-    color: var(--tv-accent);
-    border-color: var(--tv-accent);
-    border-radius: 2px;
-}
-.theme-minimaliste .btn-outline-secondary {
-    --bs-btn-color: var(--tv-ink);
-    --bs-btn-border-color: var(--tv-border);
-    --bs-btn-hover-bg: var(--tv-ink);
-    --bs-btn-hover-border-color: var(--tv-ink);
-    color: var(--tv-ink);
-    border-color: var(--tv-border);
-    border-radius: 2px;
-}
-.theme-minimaliste .btn-outline-danger { border-radius: 2px; }
-
-.theme-minimaliste .badge.bg-secondary {
-    background: transparent !important;
-    border: none;
-    color: var(--tv-ink-muted) !important;
-    padding-left: 0;
-}
-
-.theme-minimaliste .spinner-border.text-success { color: var(--tv-accent) !important; }
-
-.theme-minimaliste .pagination .page-link { color: var(--tv-ink); border-radius: 0; }
-.theme-minimaliste .pagination .page-item.active .page-link {
-    background-color: var(--tv-ink);
-    border-color: var(--tv-ink);
-}
-
-.theme-minimaliste footer.bg-light {
-    background: var(--tv-bg) !important;
-    border-color: var(--tv-border) !important;
 }

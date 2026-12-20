@@ -52,7 +52,7 @@
                 </select>
             </div>
             <div class="col-auto">
-                <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => Supprimer(index)" disabled="@(Ingredients.Count <= 1)">−</button>
+                <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => Supprimer(index)" disabled="@(Ingredients.Count <= 1)" aria-label="Supprimer l'ingrédient">−</button>
             </div>
         </div>
     }

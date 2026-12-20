@@ -3,18 +3,45 @@
 @using RecipeApp.Infrastructure.Identity
 @inject AuthenticationStateProvider AuthState
 
-<div class="@ClasseTheme">
+<div class="mag @ClasseTheme">
+    <div class="mag-topbar d-print-none">
+        <div class="mag-topbar-inner">
+            <span>Votre carnet de recettes, rangé et partagé</span>
+            <AuthorizeView>
+                <Authorized>
+                    <span class="mag-topbar-liens">
+                        <span>Bonjour @context.User.Identity?.Name</span>
+                        <span class="sep" aria-hidden="true">·</span>
+                        <a href="/compte/profil">Profil</a>
+                        <span class="sep" aria-hidden="true">·</span>
+                        <a href="/compte/theme">Thème</a>
+                        <span class="sep" aria-hidden="true">·</span>
+                        <a href="/compte/deconnexion">Déconnexion</a>
+                    </span>
+                </Authorized>
+                <NotAuthorized>
+                    <span class="mag-topbar-liens">
+                        <a href="/compte/connexion">Connexion</a>
+                        <span class="sep" aria-hidden="true">·</span>
+                        <a href="/compte/inscription">Inscription</a>
+                    </span>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </div>
+
     <div class="d-print-none">
         <NavMenu />
     </div>
 
-    <div class="container mt-4">
+    <main class="mag-main">
         @Body
-    </div>
+    </main>
 
-    <footer class="py-3 bg-light border-top mt-5 d-print-none">
-        <div class="container text-center text-muted">
-            <small>&copy; @DateTime.Now.Year</small>
+    <footer class="mag-footer d-print-none">
+        <div class="mag-footer-inner">
+            <span>&copy; @DateTime.Now.Year</span>
+            <a href="/recettes">Toutes les recettes</a>
         </div>
     </footer>
 </div>
@@ -36,11 +63,11 @@
             ClasseTheme = ClasseDuTheme(theme);
     }
 
-    private static string ClasseDuTheme(ThemeVisuel theme) => theme switch
+    public static string ClasseDuTheme(ThemeVisuel theme) => theme switch
     {
         ThemeVisuel.ChaleureuxArtisanal => "theme-artisanal",
         ThemeVisuel.EpureMinimaliste => "theme-minimaliste",
         ThemeVisuel.EditorialMagazine => "theme-editorial",
-        _ => ""
+        _ => "theme-classique"
     };
 }

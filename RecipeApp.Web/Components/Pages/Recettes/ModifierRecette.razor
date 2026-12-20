@@ -9,11 +9,16 @@
 
 <PageTitle>Modifier la recette</PageTitle>
 
-<h1 class="mb-4">Modifier la recette</h1>
+<header class="mag-entete-page">
+    <div>
+        <span class="mag-kicker">Mon carnet</span>
+        <h1>Modifier la recette</h1>
+    </div>
+</header>
 
 @if (_chargement)
 {
-    <div class="text-center py-5"><div class="spinner-border text-success"></div></div>
+    <div class="text-center py-5"><div class="spinner-border"></div></div>
 }
 else if (_recette == null)
 {
@@ -29,10 +34,10 @@ else
     <div class="row">
         <div class="col-lg-8">
             <!-- Importer par IA -->
-            <div class="card mb-4 border-primary">
-                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <div class="card mb-4 mag-import">
+                <div class="card-header d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Importer une recette par photo (IA)</h5>
-                    <button class="btn btn-sm btn-outline-light" @onclick="() => _afficherImportIA = !_afficherImportIA">
+                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => _afficherImportIA = !_afficherImportIA">
                         @(_afficherImportIA ? "Masquer" : "Ouvrir")
                     </button>
                 </div>
@@ -50,10 +55,10 @@ else
             </div>
 
             <!-- Importer par vidéo (IA) -->
-            <div class="card mb-4 border-primary">
-                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <div class="card mb-4 mag-import">
+                <div class="card-header d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Importer une recette par vidéo (IA)</h5>
-                    <button class="btn btn-sm btn-outline-light" @onclick="() => _afficherImportVideoIA = !_afficherImportVideoIA">
+                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => _afficherImportVideoIA = !_afficherImportVideoIA">
                         @(_afficherImportVideoIA ? "Masquer" : "Ouvrir")
                     </button>
                 </div>
