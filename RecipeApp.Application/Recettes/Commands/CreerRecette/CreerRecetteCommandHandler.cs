@@ -37,6 +37,7 @@ public class CreerRecetteCommandHandler : IRequestHandler<CreerRecetteCommand, R
             Difficulte = commande.Difficulte,
             TypeCuisine = commande.TypeCuisine,
             Visibilite = commande.Visibilite,
+            AfficherValeurNutritive = commande.AfficherValeurNutritive,
             DateCreation = DateTime.UtcNow,
             AuteurId = commande.AuteurId,
             CheminImage = cheminImage,
