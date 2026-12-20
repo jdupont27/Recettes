@@ -1,0 +1,108 @@
+@using RecipeApp.Application.DTOs
+
+@* Fiche d'une recette, style magazine. Partagée par la page de détail et la page de partage. *@
+<article class="mag-article">
+    <header class="mag-article-tete">
+        @if (Surligne is not null)
+        {
+            <span class="mag-kicker">@Surligne</span>
+        }
+        <h1>@Recette.Titre</h1>
+        @if (!string.IsNullOrEmpty(Recette.Description))
+        {
+            <p class="mag-article-chapo">@Recette.Description</p>
+        }
+        <p class="mag-article-signature">
+            Par <strong>@(Recette.NomAuteur ?? "Anonyme")</strong> · @Recette.DateCreation.ToString("d MMMM yyyy", Culture)
+        </p>
+    </header>
+
+    @if (!string.IsNullOrEmpty(Recette.CheminImage))
+    {
+        <img src="@Recette.CheminImage" class="mag-article-photo" alt="@Recette.Titre" />
+    }
+
+    <dl class="mag-faits">
+        <div class="mag-fait"><dt>Préparation</dt><dd>@Recette.TempsPreparation min</dd></div>
+        <div class="mag-fait"><dt>Cuisson</dt><dd>@Recette.TempsCuisson min</dd></div>
+        <div class="mag-fait"><dt>Portions</dt><dd>@Recette.NombrePortions</dd></div>
+        <div class="mag-fait"><dt>Difficulté</dt><dd>@MetaRecette.Difficulte(Recette.Difficulte)</dd></div>
+    </dl>
+
+    @if (Actions is not null)
+    {
+        <div class="mag-article-actions d-print-none">
+            @Actions
+        </div>
+    }
+
+    <div class="mag-article-corps">
+        <aside class="mag-ingredients">
+            <h2>Ingrédients</h2>
+            <ul>
+                @foreach (var ingredient in Recette.Ingredients)
+                {
+                    var quantite = MetaRecette.Quantite(ingredient.Quantite, ingredient.Unite);
+                    <li>
+                        @if (!string.IsNullOrEmpty(quantite))
+                        {
+                            <strong>@quantite</strong>
+                            @(" ")
+                        }
+                        @ingredient.Nom
+                    </li>
+                }
+            </ul>
+        </aside>
+
+        <section class="mag-preparation">
+            <h2>Préparation</h2>
+            <ol class="mag-etapes">
+                @foreach (var etape in Recette.Etapes)
+                {
+                    <li><p class="mb-0">@etape.Description</p></li>
+                }
+            </ol>
+
+            @if (Recette.Etiquettes.Any())
+            {
+                <div class="mag-article-pied">
+                    <span class="mag-kicker">Étiquettes</span>
+                    @for (var i = 0; i < Recette.Etiquettes.Count; i++)
+                    {
+                        if (i > 0)
+                        {
+                            <span aria-hidden="true">·</span>
+                        }
+                        <span>@Recette.Etiquettes[i].Nom</span>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public RecetteDto Recette { get; set; } = null!;
+
+    /// <summary>Boutons affichés sous les informations (imprimer, partager, modifier…).</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    private static readonly System.Globalization.CultureInfo Culture = new("fr-CA");
+
+    private string? Surligne
+    {
+        get
+        {
+            var morceaux = Recette.Categories.Select(c => c.Nom).ToList();
+            if (!string.IsNullOrWhiteSpace(Recette.TypeCuisine))
+            {
+                var cuisine = Recette.TypeCuisine.Trim();
+                morceaux.Add(cuisine.StartsWith("cuisine", StringComparison.OrdinalIgnoreCase)
+                    ? cuisine
+                    : $"Cuisine {cuisine.ToLowerInvariant()}");
+            }
+            return morceaux.Count == 0 ? null : string.Join(" · ", morceaux);
+        }
+    }
+}

@@ -5,49 +5,104 @@
 
 <PageTitle>Accueil</PageTitle>
 
-<div class="p-5 mb-4 bg-success text-white rounded">
-    <h1 class="display-5 fw-bold">Bienvenue</h1>
-    <p class="lead">Découvrez, créez et partagez vos recettes favorites.</p>
-    <a class="btn btn-light btn-lg" href="/recettes">Parcourir les recettes</a>
-    <AuthorizeView>
-        <NotAuthorized>
-            <a class="btn btn-outline-light btn-lg ms-2" href="/compte/inscription">Créer un compte</a>
-        </NotAuthorized>
-        <Authorized>
-            <a class="btn btn-warning btn-lg ms-2" href="/recettes/creer">+ Ajouter une recette</a>
-        </Authorized>
-    </AuthorizeView>
-</div>
-
-<h2 class="mb-3">Recettes récentes</h2>
-
 @if (_chargement)
 {
     <div class="text-center py-5">
-        <div class="spinner-border text-success"></div>
+        <div class="spinner-border"></div>
     </div>
-}
-else if (_recettes.Count == 0)
-{
-    <div class="alert alert-info">Aucune recette publique pour l'instant. Soyez le premier à en créer une !</div>
 }
 else
 {
-    <div class="row row-cols-1 row-cols-md-3 g-4">
-        @foreach (var recette in _recettes)
+    @if (_vedette is not null)
+    {
+        <section class="mag-une" aria-labelledby="titre-vedette">
+            <a href="/recettes/@_vedette.Id" class="mag-une-photo" tabindex="-1" aria-hidden="true">
+                @if (!string.IsNullOrEmpty(_vedette.CheminImage))
+                {
+                    <img src="@_vedette.CheminImage" alt="" />
+                }
+                else
+                {
+                    <span class="mag-carte-sans-photo">@MetaRecette.Initiale(_vedette.Titre)</span>
+                }
+            </a>
+            <div class="mag-une-texte">
+                <span class="mag-kicker">À la une</span>
+                <h1 id="titre-vedette"><a href="/recettes/@_vedette.Id">@_vedette.Titre</a></h1>
+                @if (!string.IsNullOrEmpty(_vedette.Description))
+                {
+                    <p class="mag-chapo">@_vedette.Description</p>
+                }
+                <p class="mag-meta">@MetaRecette.Resume(_vedette)</p>
+                <div>
+                    <a href="/recettes/@_vedette.Id" class="btn btn-contour">Voir la recette</a>
+                </div>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="mag-entete-page">
+            <div>
+                <span class="mag-kicker">Bienvenue</span>
+                <h1>Découvrez, créez et partagez vos recettes favorites</h1>
+            </div>
+        </section>
+    }
+
+    <section class="mag-bandeau" aria-labelledby="titre-import">
+        <div class="mag-bandeau-texte">
+            <h2 id="titre-import">Une recette sur papier? Une vidéo?</h2>
+            <p>Gemini la transcrit pour vous : photo d'une page, vidéo de la préparation ou lien YouTube.</p>
+        </div>
+        <div class="mag-bandeau-actions">
+            <AuthorizeView>
+                <Authorized>
+                    <a href="/recettes/creer?import=photo" class="btn btn-encre">Importer une photo</a>
+                    <a href="/recettes/creer?import=video" class="btn btn-outline-secondary">Importer une vidéo</a>
+                </Authorized>
+                <NotAuthorized>
+                    <a href="/compte/inscription" class="btn btn-encre">Créer un compte</a>
+                    <a href="/compte/connexion" class="btn btn-outline-secondary">Se connecter</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </section>
+
+    <section aria-labelledby="titre-recentes">
+        <div class="mag-section-titre">
+            <h2 id="titre-recentes">Les plus récentes</h2>
+            <a href="/recettes" class="btn btn-outline-secondary">Toutes les recettes</a>
+        </div>
+
+        @if (_recentes.Count == 0)
         {
-            <div class="col">
-                <CarteRecette Recette="recette" />
+            <div class="alert alert-info">
+                @if (_vedette is null)
+                {
+                    <span>Aucune recette publique pour l'instant. Soyez le premier à en créer une !</span>
+                }
+                else
+                {
+                    <span>D'autres recettes apparaîtront ici dès qu'elles seront publiées.</span>
+                }
             </div>
         }
-    </div>
-    <div class="text-center mt-4">
-        <a href="/recettes" class="btn btn-outline-success">Voir toutes les recettes</a>
-    </div>
+        else
+        {
+            <div class="mag-grille">
+                @foreach (var recette in _recentes)
+                {
+                    <CarteRecette Recette="recette" />
+                }
+            </div>
+        }
+    </section>
 }
 
 @code {
-    private List<RecetteDto> _recettes = new();
+    private RecetteDto? _vedette;
+    private List<RecetteDto> _recentes = new();
     private bool _chargement = true;
 
     protected override async Task OnInitializedAsync()
@@ -55,11 +110,15 @@ else
         var resultat = await Mediateur.Send(new RechercherRecettesQuery
         {
             IncluirePubliques = true,
-            TaillePage = 6,
+            TaillePage = 9,
             Page = 1
         });
 
-        _recettes = resultat.Elements.ToList();
+        var recettes = resultat.Elements.ToList();
+
+        // À la une : la plus récente qui a une photo, sinon la plus récente.
+        _vedette = recettes.FirstOrDefault(r => !string.IsNullOrEmpty(r.CheminImage)) ?? recettes.FirstOrDefault();
+        _recentes = recettes.Where(r => r != _vedette).ToList();
         _chargement = false;
     }
 }
