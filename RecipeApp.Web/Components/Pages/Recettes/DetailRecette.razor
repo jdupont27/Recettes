@@ -1,6 +1,7 @@
 @page "/recettes/{Id:guid}"
 @using MediatR
 @using Microsoft.AspNetCore.Components.Authorization
+@using RecipeApp.Application.Nutrition.Commands.EstimerValeurNutritive
 @using RecipeApp.Application.Recettes.Commands.GenererLienPartage
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @inject IMediator Mediateur
@@ -34,6 +35,11 @@ else
         </Actions>
     </VueRecette>
 
+    @if (_estimationEnCours)
+    {
+        <div class="alert alert-info mt-3">Estimation de la valeur nutritive en cours…</div>
+    }
+
     <ModaleConfirmation @ref="_modaleSuppression"
                          Titre="Supprimer la recette"
                          Message="@($"Êtes-vous certain de vouloir supprimer « {_recette.Titre} » ? Cette action est irréversible.")"
@@ -47,6 +53,7 @@ else
     private bool _chargement = true;
     private bool _estAuteur;
     private bool _lienCopie;
+    private bool _estimationEnCours;
     private Guid? _utilisateurId;
     private ModaleConfirmation? _modaleSuppression;
 
@@ -60,6 +67,39 @@ else
         _recette = await Mediateur.Send(new ObtenirRecetteParIdQuery(Id, _utilisateurId));
         _estAuteur = _recette?.AuteurId == _utilisateurId;
         _chargement = false;
+
+        // Déclencher l'estimation seulement pour l'auteur si l'option est activée
+        if (_estAuteur && _recette?.AfficherValeurNutritive == true)
+        {
+            _ = EstimerValeurNutritiveAsync();
+        }
+    }
+
+    private async Task EstimerValeurNutritiveAsync()
+    {
+        if (_recette is null) return;
+
+        _estimationEnCours = true;
+        StateHasChanged();
+
+        try
+        {
+            var valeur = await Mediateur.Send(new EstimerValeurNutritiveCommand(Id, _utilisateurId));
+            if (valeur is not null)
+            {
+                _recette.ValeurNutritive = valeur;
+                _recette.AfficherValeurNutritive = true;
+            }
+        }
+        catch
+        {
+            // L'échec d'estimation ne doit pas casser l'affichage de la recette
+        }
+        finally
+        {
+            _estimationEnCours = false;
+            StateHasChanged();
+        }
     }
 
     private async Task SupprimerRecette()
