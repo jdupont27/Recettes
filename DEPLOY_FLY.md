@@ -52,6 +52,7 @@ Ou `deploy-fly.bat`. Reconstruit l'image Docker (`RecipeApp.Web/Dockerfile`) et 
 |---|---|
 | `ConnectionStrings__DefaultConnection` | Connexion PostgreSQL Aiven — l'URI `postgres://avnadmin:...@hote:port/defaultdb?sslmode=require` copiée de la console Aiven est acceptée telle quelle |
 | `Gemini__ApiKey`, `Gemini__Model`, `Gemini__VideoModel` | Accès API Gemini |
+| `Gemini__ImageModel` (facultatif) | Modèle de génération d'image de recette. Par défaut `gemini-3.1-flash-lite-image` (Nano Banana 2 Lite, le moins cher) ; utilise la même clé `Gemini__ApiKey` |
 | `AWS__BucketName`, `AWS__Region` | Bucket S3 `recettesbucket`, région `us-east-2` |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Identifiants IAM pour S3 (pas de rôle IAM type EC2 sur Fly — obligatoire ici) |
 | `Beta__CodeInvitation` | Code d'invitation bêta |

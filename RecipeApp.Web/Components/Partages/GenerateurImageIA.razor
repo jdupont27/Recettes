@@ -1,0 +1,85 @@
+@using MediatR
+@using RecipeApp.Application.Exceptions
+@using RecipeApp.Application.Images.Commands.GenererImageRecette
+@inject IMediator Mediateur
+
+@* Bouton qui demande à Gemini une image générique du plat, à partir du titre, de la description et des ingrédients. *@
+<div class="mt-2">
+    <div class="text-muted small mb-1">— ou —</div>
+    <button type="button" class="btn btn-outline-primary btn-sm" @onclick="Generer"
+            disabled="@(_generationEnCours || string.IsNullOrWhiteSpace(Titre))">
+        @if (_generationEnCours)
+        {
+            <span class="spinner-border spinner-border-sm me-2"></span>
+            <span>Création de l'image…</span>
+        }
+        else
+        {
+            <span>✨ @(_dejaGeneree ? "Générer une autre image" : "Générer une image avec l'IA")</span>
+        }
+    </button>
+    @if (string.IsNullOrWhiteSpace(Titre))
+    {
+        <div class="text-muted small mt-1">Entrez d'abord le titre de la recette.</div>
+    }
+    else if (!_generationEnCours && !_dejaGeneree)
+    {
+        <div class="text-muted small mt-1">Une image générique du plat, créée à partir du titre et des ingrédients.</div>
+    }
+    @if (!string.IsNullOrEmpty(_messageErreur))
+    {
+        <div class="text-danger small mt-1">@_messageErreur</div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Titre { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public IEnumerable<IngredientDto>? Ingredients { get; set; }
+    [Parameter] public EventCallback<(string Base64, string TypeMime)> OnImageGeneree { get; set; }
+
+    private bool _generationEnCours;
+    private bool _dejaGeneree;
+    private string? _messageErreur;
+
+    private async Task Generer()
+    {
+        if (string.IsNullOrWhiteSpace(Titre) || _generationEnCours)
+            return;
+
+        _messageErreur = null;
+        _generationEnCours = true;
+
+        try
+        {
+            var image = await Mediateur.Send(new GenererImageRecetteCommand
+            {
+                Titre = Titre,
+                Description = Description,
+                Ingredients = (Ingredients ?? Enumerable.Empty<IngredientDto>())
+                    .Select(i => i.Nom)
+                    .Where(n => !string.IsNullOrWhiteSpace(n))
+                    .ToList()
+            });
+
+            _dejaGeneree = true;
+            await OnImageGeneree.InvokeAsync((image.Base64, image.TypeMime));
+        }
+        catch (GenerationImageException ex)
+        {
+            _messageErreur = ex.Message;
+        }
+        catch (FluentValidation.ValidationException ex)
+        {
+            _messageErreur = string.Join(" ", ex.Errors.Select(e => e.ErrorMessage));
+        }
+        catch (Exception)
+        {
+            _messageErreur = "La génération de l'image a échoué. Réessayez dans un moment.";
+        }
+        finally
+        {
+            _generationEnCours = false;
+        }
+    }
+}

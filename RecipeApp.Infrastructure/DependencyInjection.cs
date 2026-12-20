@@ -76,6 +76,12 @@ public static class DependencyInjection
 
         services.AddHttpClient<IServiceVision, ServiceVision>();
 
+        // Génération d'une image de recette : compte généralement 10 à 30 s
+        services.AddHttpClient<IServiceGenerationImage, ServiceGenerationImage>(client =>
+        {
+            client.Timeout = TimeSpan.FromMinutes(2);
+        });
+
         // Timeout étendu : upload de la vidéo + attente du traitement (état ACTIVE) + génération peuvent prendre plusieurs minutes
         services.AddHttpClient<IServiceVisionVideo, ServiceVisionVideo>(client =>
         {

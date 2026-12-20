@@ -138,6 +138,12 @@ else
                         <img src="@_recette.CheminImage" class="img-fluid rounded mb-2" style="max-height:150px;" alt="Photo actuelle" />
                     }
                     <UploadPhoto OnPhotoChoisie="OnPhotoChoisie" />
+                    <GenerateurImageIA Titre="@_titre" Description="@_description" Ingredients="_ingredients" OnImageGeneree="OnPhotoChoisie" />
+                    @if (!string.IsNullOrEmpty(_imageBase64))
+                    {
+                        <div class="small text-muted mt-2">Nouvelle photo (remplacera l'actuelle à l'enregistrement) :</div>
+                        <img src="data:@_imageTypeMime;base64,@_imageBase64" class="img-fluid rounded mt-1" style="max-height:200px;" alt="Aperçu de la nouvelle photo" />
+                    }
                 </div>
             </div>
 
