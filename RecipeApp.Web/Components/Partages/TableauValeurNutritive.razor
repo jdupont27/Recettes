@@ -1,38 +1,79 @@
-@* Tableau de la valeur nutritive (par portion), style magazine *@
+@* Tableau de la valeur nutritive (par portion), inspiré de l'étiquette canadienne *@
 
-<table class="table table-sm mb-2">
-    <thead>
-        <tr>
-            <th colspan="2" class="border-bottom border-2">
-                Par portion@(Valeur.PortionGrammes is > 0m ? $" (≈ {Formater(Valeur.PortionGrammes)} g)" : "")
-            </th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (Valeur.Calories is not null)
-        {
-            <tr class="fw-bold">
-                <td>Calories</td>
-                <td class="text-end">@Formater(Valeur.Calories, 0)</td>
-            </tr>
-        }
-        @foreach (var ligne in Lignes())
-        {
+<div class="tableau-nutrition-wrapper">
+    <table class="table table-sm mb-0 tableau-nutrition">
+        <thead>
             <tr>
-                <td class="@(ligne.SousElement ? "ps-4" : "fw-semibold")">@ligne.Libelle</td>
-                <td class="text-end">@Formater(ligne.Valeur) @ligne.Unite</td>
+                <th colspan="2" class="titre-portion">
+                    Par portion@(Valeur.PortionGrammes is > 0m ? $" (≈ {Formater(Valeur.PortionGrammes)} g)" : "")
+                </th>
             </tr>
-        }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            @if (Valeur.Calories is not null)
+            {
+                <tr class="calories">
+                    <td>Calories</td>
+                    <td class="text-end">@Formater(Valeur.Calories, 0)</td>
+                </tr>
+            }
+            @foreach (var ligne in Lignes())
+            {
+                <tr class="@(ligne.SousElement ? "sous-element" : "")">
+                    <td class="@(ligne.SousElement ? "ps-4" : "")">@ligne.Libelle</td>
+                    <td class="text-end">@Formater(ligne.Valeur) @ligne.Unite</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
 
 @if (!string.IsNullOrWhiteSpace(Valeur.Remarques))
 {
-    <p class="small text-muted mb-1">@Valeur.Remarques</p>
+    <p class="small text-muted mt-2 mb-1">@Valeur.Remarques</p>
 }
 <p class="small text-muted mb-0">
     Estimation générée par IA à titre indicatif@(Valeur.DateEstimation != default ? $" — {Valeur.DateEstimation:d MMMM yyyy}" : "").
 </p>
+
+<style>
+    .tableau-nutrition-wrapper {
+        max-width: 280px;
+        border: 2px solid #000;
+        border-radius: 4px;
+        overflow: hidden;
+        background: #fff;
+    }
+    .tableau-nutrition {
+        margin: 0;
+        border-collapse: collapse;
+    }
+    .tableau-nutrition th,
+    .tableau-nutrition td {
+        border: none;
+        border-bottom: 1px solid #ccc;
+        padding: 4px 8px;
+        font-size: 0.9rem;
+    }
+    .tableau-nutrition .titre-portion {
+        border-bottom: 3px solid #000;
+        font-weight: bold;
+        font-size: 1rem;
+        padding: 6px 8px;
+    }
+    .tableau-nutrition .calories {
+        font-weight: bold;
+        font-size: 1.15rem;
+        border-bottom: 2px solid #000;
+    }
+    .tableau-nutrition .sous-element td {
+        border-bottom: 1px solid #eee;
+        font-weight: normal;
+    }
+    .tableau-nutrition tr:last-child td {
+        border-bottom: none;
+    }
+</style>
 
 @code {
     [Parameter, EditorRequired] public ValeurNutritiveDto Valeur { get; set; } = null!;
