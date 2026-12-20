@@ -73,11 +73,13 @@ h1:focus {
 
 /* --- Base ---------------------------------------------------------------- */
 
-.mag a {
+/* Les liens qui ont l'air de boutons (.btn) gardent les couleurs du bouton :
+   sans ce :not(), le texte prenait la couleur de l'encre, même sur un fond encre. */
+.mag a:not(.btn) {
     color: var(--tv-ink);
 }
 
-.mag a:hover {
+.mag a:not(.btn):hover {
     color: var(--tv-accent);
 }
 
