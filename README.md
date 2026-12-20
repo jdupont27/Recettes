@@ -14,6 +14,7 @@ L'inscription nécessite un code d'invitation (mode bêta) — voir `.env.exampl
 ## 🚀 Fonctionnalités Clés
 
 * **IA & Vision :** Extraction automatique des ingrédients via **Google Gemini API** (photo ou vidéo YouTube).
+* **Image générée par IA :** Pas de photo du plat ? Un bouton crée une image générique de la recette à partir du titre et des ingrédients (modèle d'image Gemini « Nano Banana »).
 * **Gestion de Contenu :** CRUD complet pour organiser vos recettes personnelles.
 * **Stockage Cloud :** Hébergement des images sur **Amazon S3**.
 * **Comptes & sécurité :** Authentification ASP.NET Identity, réinitialisation de mot de passe par courriel.

@@ -121,6 +121,7 @@
             <div class="card-header"><h5 class="mb-0">Photo de la recette</h5></div>
             <div class="card-body">
                 <UploadPhoto OnPhotoChoisie="OnPhotoRecetteChoisie" />
+                <GenerateurImageIA Titre="@_titre" Description="@_description" Ingredients="_ingredients" OnImageGeneree="OnPhotoRecetteChoisie" />
                 @if (!string.IsNullOrEmpty(_imageBase64))
                 {
                     <img src="data:@_imageTypeMime;base64,@_imageBase64" class="img-fluid rounded mt-2" style="max-height:200px;" alt="Aperçu" />
