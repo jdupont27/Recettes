@@ -37,31 +37,35 @@
     }
 
     <div class="mag-article-corps">
-        <aside class="mag-ingredients">
-            <h2>Ingrédients</h2>
-            <ul>
-                @foreach (var ingredient in Recette.Ingredients)
-                {
-                    var quantite = MetaRecette.Quantite(ingredient.Quantite, ingredient.Unite);
-                    <li>
-                        @if (!string.IsNullOrEmpty(quantite))
-                        {
-                            <strong>@quantite</strong>
-                            @(" ")
-                        }
-                        @ingredient.Nom
-                    </li>
-                }
-            </ul>
-        </aside>
-
-        @if (Recette.AfficherValeurNutritive && Recette.ValeurNutritive is not null)
-        {
-            <aside class="mag-ingredients mag-nutrition">
-                <h2>Valeur nutritive</h2>
-                <TableauValeurNutritive Valeur="Recette.ValeurNutritive" />
+        @* Colonne de gauche : les ingrédients, puis la valeur nutritive juste en dessous.
+           Les deux blocs sont regroupés pour qu'ils s'empilent au lieu de se placer côte à côte. *@
+        <div class="mag-colonne-ingredients">
+            <aside class="mag-ingredients">
+                <h2>Ingrédients</h2>
+                <ul>
+                    @foreach (var ingredient in Recette.Ingredients)
+                    {
+                        var quantite = MetaRecette.Quantite(ingredient.Quantite, ingredient.Unite);
+                        <li>
+                            @if (!string.IsNullOrEmpty(quantite))
+                            {
+                                <strong>@quantite</strong>
+                                @(" ")
+                            }
+                            @ingredient.Nom
+                        </li>
+                    }
+                </ul>
             </aside>
-        }
+
+            @if (Recette.AfficherValeurNutritive && Recette.ValeurNutritive is not null)
+            {
+                <aside class="mag-ingredients mag-nutrition">
+                    <h2>Valeur nutritive</h2>
+                    <TableauValeurNutritive Valeur="Recette.ValeurNutritive" />
+                </aside>
+            }
+        </div>
 
         <section class="mag-preparation">
             <h2>Préparation</h2>

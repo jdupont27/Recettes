@@ -994,6 +994,86 @@ h1:focus {
     border-bottom: 0;
 }
 
+/* Colonne de gauche : ingrédients puis valeur nutritive, empilés.
+   Elle prend la place qu'avait le bloc Ingrédients seul dans la rangée. */
+.mag-colonne-ingredients {
+    flex: 1 1 280px;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.mag-colonne-ingredients > .mag-ingredients {
+    flex: none;
+    max-width: none;
+}
+
+/* --- Valeur nutritive (étiquette inspirée du tableau canadien) ---------- */
+
+.tableau-nutrition-wrapper {
+    margin-top: 12px;
+    border: 2px solid var(--tv-ink);
+    border-radius: var(--tv-radius);
+    background: var(--tv-surface);
+    color: var(--tv-ink);
+    overflow: hidden;
+}
+
+.tableau-nutrition {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .9375rem;
+    line-height: 1.35;
+}
+
+.tableau-nutrition th,
+.tableau-nutrition td {
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--tv-border-strong);
+    color: inherit;
+    background: transparent;
+    text-align: left;
+    vertical-align: baseline;
+}
+
+.tableau-nutrition td.valeur {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.tableau-nutrition .titre-portion {
+    font-weight: 700;
+    border-bottom: 4px solid var(--tv-ink);
+}
+
+.tableau-nutrition .calories td {
+    font-weight: 700;
+    font-size: 1.125rem;
+    border-bottom: 2px solid var(--tv-ink);
+}
+
+.tableau-nutrition .sous-element td:first-child {
+    padding-left: 28px;
+    color: var(--tv-ink-soft);
+}
+
+.tableau-nutrition .sous-element td {
+    border-bottom-color: var(--tv-border);
+}
+
+.tableau-nutrition tr:last-child td {
+    border-bottom: 0;
+}
+
+.tableau-nutrition-note {
+    margin: 10px 0 0;
+    font-size: .8125rem;
+    line-height: 1.45;
+    color: var(--tv-ink-muted);
+}
+
 .mag-preparation {
     flex: 999 1 420px;
     min-width: 0;
@@ -1041,7 +1121,8 @@ h1:focus {
 }
 
 @media (max-width: 640px) {
-    .mag-ingredients {
+    .mag-ingredients,
+    .mag-colonne-ingredients {
         max-width: none;
     }
 
@@ -1147,6 +1228,16 @@ h1:focus {
 
     .mag-ingredients {
         border: 1px solid #000;
+    }
+
+    .tableau-nutrition-wrapper,
+    .tableau-nutrition .titre-portion,
+    .tableau-nutrition .calories td {
+        border-color: #000;
+    }
+
+    .mag-nutrition {
+        break-inside: avoid;
     }
 }
 
