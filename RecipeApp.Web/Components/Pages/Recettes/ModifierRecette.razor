@@ -127,6 +127,10 @@ else
                             </select>
                         </div>
                     </div>
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" id="afficherValeurNutritive" @bind="_afficherValeurNutritive" />
+                        <label class="form-check-label" for="afficherValeurNutritive">Afficher la valeur nutritive estimée (par portion)</label>
+                    </div>
                 </div>
             </div>
 
@@ -216,6 +220,7 @@ else
     private Difficulte _difficulte = Difficulte.Facile;
     private string? _typeCuisine;
     private Visibilite _visibilite = Visibilite.Publique;
+    private bool _afficherValeurNutritive;
     private string? _imageBase64;
     private string? _imageTypeMime;
     private bool _afficherImportIA;
@@ -269,6 +274,7 @@ else
         _difficulte = _recette.Difficulte;
         _typeCuisine = _recette.TypeCuisine;
         _visibilite = _recette.Visibilite;
+        _afficherValeurNutritive = _recette.AfficherValeurNutritive;
         _ingredients = _recette.Ingredients.ToList();
         _etapes = _recette.Etapes.ToList();
         _categoriesSelectionnees = _recette.Categories.Select(c => c.Id).ToHashSet();
@@ -433,6 +439,7 @@ else
                 Difficulte = _difficulte,
                 TypeCuisine = _typeCuisine,
                 Visibilite = _visibilite,
+                AfficherValeurNutritive = _afficherValeurNutritive,
                 ImageBase64 = _imageBase64,
                 ImageTypeMime = _imageTypeMime,
                 Ingredients = _ingredients.Where(i => !string.IsNullOrWhiteSpace(i.Nom)).ToList(),
