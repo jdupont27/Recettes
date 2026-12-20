@@ -21,11 +21,30 @@ C:\Users\<toi>\AppData\Local\Microsoft\WinGet\Packages\Fly-io.flyctl_Microsoft.W
 
 ## Redéployer après une modification du code
 
+### Automatique (GitHub Actions)
+
+Le workflow `.github/workflows/ci.yml` déploie tout seul :
+
+- **PR ouverte ou mise à jour** : compilation et tests seulement, rien n'est déployé.
+- **PR fusionnée sur `master`** (ou push direct) : compilation, tests, puis `flyctl deploy --app recetteapp --remote-only` si tout passe, et vérification que `/health` répond 200.
+- **Manuel** : onglet Actions → CI → *Run workflow* sur `master`.
+
+Configuration unique :
+1. Créer un jeton de déploiement limité à l'app :
+   ```bash
+   flyctl tokens create deploy --app recetteapp
+   ```
+2. Dans GitHub : *Settings → Secrets and variables → Actions → New repository secret*, nom `FLY_API_TOKEN`, valeur = le jeton complet (il commence par `FlyV1`).
+
+Les secrets de l'app (Aiven, Gemini, S3…) restent dans Fly : GitHub n'a besoin que de `FLY_API_TOKEN`.
+
+### Manuel (depuis le poste)
+
 ```bash
 cd C:\Repos\Recettes
 flyctl deploy --app recetteapp
 ```
-Reconstruit l'image Docker (`RecipeApp.Web/Dockerfile`) et remplace la version en ligne, sans toucher au volume des clés ni à la base Aiven. Compte 2-3 minutes (compilation .NET).
+Ou `deploy-fly.bat`. Reconstruit l'image Docker (`RecipeApp.Web/Dockerfile`) et remplace la version en ligne, sans toucher au volume des clés ni à la base Aiven. Compte 2-3 minutes (compilation .NET).
 
 ## Secrets configurés
 
