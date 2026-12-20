@@ -73,13 +73,14 @@ h1:focus {
 
 /* --- Base ---------------------------------------------------------------- */
 
-/* Les liens qui ont l'air de boutons (.btn) gardent les couleurs du bouton :
-   sans ce :not(), le texte prenait la couleur de l'encre, même sur un fond encre. */
-.mag a:not(.btn) {
+/* Les liens qui ont l'air de boutons (.btn) gardent les couleurs du bouton.
+   :where() garde la spécificité de « .mag a » : les règles plus précises plus bas
+   (barre du haut, menu, pied de page, alertes) l'emportent toujours. */
+.mag a:where(:not(.btn)) {
     color: var(--tv-ink);
 }
 
-.mag a:not(.btn):hover {
+.mag a:where(:not(.btn)):hover {
     color: var(--tv-accent);
 }
 
