@@ -42,6 +42,9 @@ public class UnitesDeTravail : IUnitesDeTravail
             await _contexte.EtapesRecette.AddRangeAsync(etapes, annulation);
     }
 
+    public async Task AjouterValeurNutritiveAsync(ValeurNutritive valeurNutritive, CancellationToken annulation = default)
+        => await _contexte.ValeursNutritives.AddAsync(valeurNutritive, annulation);
+
     public async ValueTask DisposeAsync()
         => await _contexte.DisposeAsync();
 }
