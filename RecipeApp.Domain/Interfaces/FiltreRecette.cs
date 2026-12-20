@@ -7,6 +7,12 @@ public class FiltreRecette
 {
     public string? TexteLibre { get; set; }
     public int? TempsMaxMinutes { get; set; }
+
+    /// <summary>Calories maximum par portion (recettes avec valeur nutritive seulement).</summary>
+    public decimal? CaloriesMaxParPortion { get; set; }
+
+    /// <summary>Protéines minimum par portion, en grammes (recettes avec valeur nutritive seulement).</summary>
+    public decimal? ProteinesMinParPortion { get; set; }
     public int? NombrePortions { get; set; }
     public Guid? CategorieId { get; set; }
     public string? TypeCuisine { get; set; }
