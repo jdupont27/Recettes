@@ -16,6 +16,7 @@ public record ModifierRecetteCommand : IRequest<RecetteDto>
     public Difficulte Difficulte { get; init; }
     public string? TypeCuisine { get; init; }
     public Visibilite Visibilite { get; init; }
+    public bool AfficherValeurNutritive { get; init; }
     public string? ImageBase64 { get; init; }
     public string? ImageTypeMime { get; init; }
     public List<IngredientDto> Ingredients { get; init; } = new();

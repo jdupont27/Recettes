@@ -38,8 +38,25 @@
                @bind="_tempsMax" @bind:after="EnvoieFiltre" min="0" />
     </div>
 
+    <div class="mag-filtre">
+        <label for="filtre-calories">Calories max / portion</label>
+        <input id="filtre-calories" type="number" class="form-control" placeholder="Aucun"
+               @bind="_caloriesMax" @bind:after="EnvoieFiltre" min="0" step="50" />
+    </div>
+
+    <div class="mag-filtre">
+        <label for="filtre-proteines">Protéines min / portion (g)</label>
+        <input id="filtre-proteines" type="number" class="form-control" placeholder="Aucun"
+               @bind="_proteinesMin" @bind:after="EnvoieFiltre" min="0" step="5" />
+    </div>
+
     <button type="button" class="btn btn-outline-secondary" @onclick="Reinitialiser">Réinitialiser</button>
 </div>
+
+@if (_caloriesMax is > 0 || _proteinesMin is > 0)
+{
+    <p class="small text-muted mt-1 mb-0">Les filtres nutritionnels ne retiennent que les recettes dont la valeur nutritive est estimée et affichée.</p>
+}
 
 @if (Etiquettes.Any())
 {
@@ -71,6 +88,8 @@
     private string? _categorieId;
     private string? _difficulte;
     private int? _tempsMax;
+    private decimal? _caloriesMax;
+    private decimal? _proteinesMin;
     private HashSet<Guid> _etiquettesSelectionnees = new();
 
     protected override void OnInitialized()
@@ -90,6 +109,8 @@
             CategorieId = catId,
             Difficulte = diff,
             TempsMaxMinutes = _tempsMax,
+            CaloriesMaxParPortion = _caloriesMax > 0 ? _caloriesMax : null,
+            ProteinesMinParPortion = _proteinesMin > 0 ? _proteinesMin : null,
             EtiquettesIds = _etiquettesSelectionnees.ToList(),
             IncluirePubliques = true
         });
@@ -111,6 +132,8 @@
         _categorieId = null;
         _difficulte = null;
         _tempsMax = null;
+        _caloriesMax = null;
+        _proteinesMin = null;
         _etiquettesSelectionnees.Clear();
         await EnvoieFiltre();
     }

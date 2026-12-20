@@ -17,7 +17,13 @@
         <span class="mag-kicker">@Rubrique</span>
     }
     <h3><a href="/recettes/@Recette.Id">@Recette.Titre</a></h3>
-    <span class="mag-meta">@MetaRecette.Resume(Recette)</span>
+    <span class="mag-meta">
+        @MetaRecette.Resume(Recette)
+        @if (Recette is { AfficherValeurNutritive: true, ValeurNutritive.Calories: { } calories })
+        {
+            <text> · @Math.Round(calories) kcal/portion</text>
+        }
+    </span>
     @if (AfficherActions)
     {
         <div class="mag-carte-actions">

@@ -18,6 +18,10 @@ public class RecetteDto
     public string? NomAuteur { get; set; }
     public string? CheminImage { get; set; }
     public string? LienSecret { get; set; }
+    public bool AfficherValeurNutritive { get; set; }
+
+    /// <summary>Valeur nutritive en cache (null si jamais estimée).</summary>
+    public ValeurNutritiveDto? ValeurNutritive { get; set; }
     public List<IngredientDto> Ingredients { get; set; } = new();
     public List<EtapeDto> Etapes { get; set; } = new();
     public List<CategorieDto> Categories { get; set; } = new();
