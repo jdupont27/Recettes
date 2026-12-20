@@ -45,6 +45,27 @@
             </div>
         </div>
 
+        <!-- Valeur nutritive (par portion) -->
+        <div class="row g-3 mt-0">
+            <div class="col-md-3">
+                <div class="input-group">
+                    <input type="number" class="form-control" placeholder="Calories max"
+                           @bind="_caloriesMax" @bind:after="EnvoieFiltre" min="0" step="50" aria-label="Calories maximum par portion" />
+                    <span class="input-group-text">kcal</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="input-group">
+                    <input type="number" class="form-control" placeholder="Protéines min"
+                           @bind="_proteinesMin" @bind:after="EnvoieFiltre" min="0" step="5" aria-label="Protéines minimum par portion" />
+                    <span class="input-group-text">g</span>
+                </div>
+            </div>
+            <div class="col-md-6 d-flex align-items-center">
+                <small class="text-muted">Par portion — seulement les recettes avec valeur nutritive estimée.</small>
+            </div>
+        </div>
+
         <!-- Étiquettes -->
         @if (Etiquettes.Any())
         {
@@ -73,6 +94,8 @@
     private string? _categorieId;
     private string? _difficulte;
     private int? _tempsMax;
+    private decimal? _caloriesMax;
+    private decimal? _proteinesMin;
     private HashSet<Guid> _etiquettesSelectionnees = new();
 
     private async Task EnvoieFiltre()
@@ -86,6 +109,8 @@
             CategorieId = catId,
             Difficulte = diff,
             TempsMaxMinutes = _tempsMax,
+            CaloriesMaxParPortion = _caloriesMax > 0 ? _caloriesMax : null,
+            ProteinesMinParPortion = _proteinesMin > 0 ? _proteinesMin : null,
             EtiquettesIds = _etiquettesSelectionnees.ToList(),
             IncluirePubliques = true
         });
@@ -107,6 +132,8 @@
         _categorieId = null;
         _difficulte = null;
         _tempsMax = null;
+        _caloriesMax = null;
+        _proteinesMin = null;
         _etiquettesSelectionnees.Clear();
         await EnvoieFiltre();
     }

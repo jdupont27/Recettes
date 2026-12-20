@@ -178,6 +178,19 @@
             </div>
         </div>
 
+        <!-- Valeur nutritive -->
+        <div class="card mb-4">
+            <div class="card-header"><h5 class="mb-0">Valeur nutritive</h5></div>
+            <div class="card-body">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="afficherValeurNutritive"
+                           @bind="_afficherValeurNutritive" />
+                    <label class="form-check-label" for="afficherValeurNutritive">Afficher la valeur nutritive</label>
+                </div>
+                <small class="text-muted">Estimée par IA (Gemini) à partir des ingrédients, par portion. Calculée une seule fois puis conservée; recalculée seulement si les ingrédients ou les portions changent.</small>
+            </div>
+        </div>
+
         <!-- Actions -->
         <div class="d-grid gap-2">
             <button class="btn btn-success btn-lg" @onclick="Sauvegarder" disabled="@_sauvegarde">
@@ -198,6 +211,7 @@
     private Difficulte _difficulte = Difficulte.Facile;
     private string? _typeCuisine;
     private Visibilite _visibilite = Visibilite.Publique;
+    private bool _afficherValeurNutritive;
     private string? _imageBase64;
     private string? _imageTypeMime;
     private bool _afficherImportIA;
@@ -407,6 +421,7 @@
                 Difficulte = _difficulte,
                 TypeCuisine = _typeCuisine,
                 Visibilite = _visibilite,
+                AfficherValeurNutritive = _afficherValeurNutritive,
                 AuteurId = _utilisateurId,
                 ImageBase64 = _imageBase64,
                 ImageTypeMime = _imageTypeMime,

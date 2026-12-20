@@ -43,6 +43,7 @@ public class ModifierRecetteCommandHandler : IRequestHandler<ModifierRecetteComm
         recette.Difficulte = commande.Difficulte;
         recette.TypeCuisine = commande.TypeCuisine;
         recette.Visibilite = commande.Visibilite;
+        recette.AfficherValeurNutritive = commande.AfficherValeurNutritive;
         recette.DateModification = DateTime.UtcNow;
 
         if (commande.Visibilite == Domain.Enums.Visibilite.Partagee && string.IsNullOrEmpty(recette.LienSecret))

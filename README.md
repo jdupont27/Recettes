@@ -15,6 +15,7 @@ L'inscription nécessite un code d'invitation (mode bêta) — voir `.env.exampl
 
 * **IA & Vision :** Extraction automatique des ingrédients via **Google Gemini API** (photo ou vidéo YouTube).
 * **Gestion de Contenu :** CRUD complet pour organiser vos recettes personnelles.
+* **Valeur nutritive :** Estimation par portion via **Gemini** (option par recette), mise en cache en base et recalculée seulement si les ingrédients ou les portions changent.
 * **Stockage Cloud :** Hébergement des images sur **Amazon S3**.
 * **Comptes & sécurité :** Authentification ASP.NET Identity, réinitialisation de mot de passe par courriel.
 * **Déploiement Moderne :** Containerisation avec **Docker** et hébergement sur **Fly.io**.

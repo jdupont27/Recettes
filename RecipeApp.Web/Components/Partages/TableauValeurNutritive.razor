@@ -1,0 +1,68 @@
+@* Tableau de la valeur nutritive (par portion), inspiré de l'étiquette canadienne *@
+
+<table class="table table-sm mb-2 tableau-nutrition">
+    <thead>
+        <tr>
+            <th colspan="2" class="border-bottom border-2 border-dark">
+                Par portion@(Valeur.PortionGrammes is > 0m ? $" (≈ {Formater(Valeur.PortionGrammes)} g)" : "")
+            </th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Valeur.Calories is not null)
+        {
+            <tr class="fw-bold fs-5">
+                <td>Calories</td>
+                <td class="text-end">@Formater(Valeur.Calories, 0)</td>
+            </tr>
+        }
+        @foreach (var ligne in Lignes())
+        {
+            <tr>
+                <td class="@(ligne.SousElement ? "ps-4" : "fw-semibold")">@ligne.Libelle</td>
+                <td class="text-end">@Formater(ligne.Valeur) @ligne.Unite</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (!string.IsNullOrWhiteSpace(Valeur.Remarques))
+{
+    <p class="small text-muted mb-1">@Valeur.Remarques</p>
+}
+<p class="small text-muted mb-0">
+    Estimation générée par IA à titre indicatif@(Valeur.DateEstimation != default ? $" — {Valeur.DateEstimation:d MMMM yyyy}" : "").
+</p>
+
+@code {
+    [Parameter, EditorRequired] public ValeurNutritiveDto Valeur { get; set; } = null!;
+
+    private record Ligne(string Libelle, decimal? Valeur, string Unite, bool SousElement = false);
+
+    private IEnumerable<Ligne> Lignes() => new[]
+    {
+        new Ligne("Lipides", Valeur.Lipides, "g"),
+        new Ligne("saturés", Valeur.LipidesSatures, "g", true),
+        new Ligne("trans", Valeur.LipidesTrans, "g", true),
+        new Ligne("Glucides", Valeur.Glucides, "g"),
+        new Ligne("fibres", Valeur.Fibres, "g", true),
+        new Ligne("sucres", Valeur.Sucres, "g", true),
+        new Ligne("Protéines", Valeur.Proteines, "g"),
+        new Ligne("Cholestérol", Valeur.Cholesterol, "mg"),
+        new Ligne("Sodium", Valeur.Sodium, "mg"),
+        new Ligne("Potassium", Valeur.Potassium, "mg"),
+        new Ligne("Calcium", Valeur.Calcium, "mg"),
+        new Ligne("Fer", Valeur.Fer, "mg"),
+        new Ligne("Magnésium", Valeur.Magnesium, "mg"),
+        new Ligne("Vitamine A", Valeur.VitamineA, "µg"),
+        new Ligne("Vitamine C", Valeur.VitamineC, "mg"),
+        new Ligne("Vitamine D", Valeur.VitamineD, "µg")
+    }.Where(l => l.Valeur is not null);
+
+    private static string Formater(decimal? valeur, int decimales = 1)
+    {
+        if (valeur is null) return "—";
+        var arrondi = Math.Round(valeur.Value, valeur.Value >= 10 ? 0 : decimales, MidpointRounding.AwayFromZero);
+        return arrondi.ToString("0.#");
+    }
+}

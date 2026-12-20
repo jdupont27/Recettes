@@ -23,6 +23,7 @@ public class RecetteRepository : IRecetteRepository
             .Include(r => r.Partages)
             .Include(r => r.RecetteCategories).ThenInclude(rc => rc.Categorie)
             .Include(r => r.RecetteEtiquettes).ThenInclude(re => re.Etiquette)
+            .Include(r => r.ValeurNutritive)
             .FirstOrDefaultAsync(r => r.Id == id, annulation);
     }
 
@@ -33,6 +34,7 @@ public class RecetteRepository : IRecetteRepository
             .Include(r => r.Etapes.OrderBy(e => e.NumeroEtape))
             .Include(r => r.RecetteCategories).ThenInclude(rc => rc.Categorie)
             .Include(r => r.RecetteEtiquettes).ThenInclude(re => re.Etiquette)
+            .Include(r => r.ValeurNutritive)
             .FirstOrDefaultAsync(r => r.LienSecret == lienSecret, annulation);
     }
 
@@ -43,6 +45,7 @@ public class RecetteRepository : IRecetteRepository
             .Include(r => r.RecetteCategories).ThenInclude(rc => rc.Categorie)
             .Include(r => r.RecetteEtiquettes).ThenInclude(re => re.Etiquette)
             .Include(r => r.Partages)
+            .Include(r => r.ValeurNutritive)
             .AsQueryable();
 
         // Filtre de visibilité
@@ -78,6 +81,23 @@ public class RecetteRepository : IRecetteRepository
         // Filtre par temps total maximum
         if (filtre.TempsMaxMinutes.HasValue)
             requete = requete.Where(r => r.TempsPreparation + r.TempsCuisson <= filtre.TempsMaxMinutes.Value);
+
+        // Filtres nutritionnels : seulement les recettes dont la valeur nutritive est affichée et estimée
+        if (filtre.CaloriesMaxParPortion.HasValue)
+        {
+            var max = filtre.CaloriesMaxParPortion.Value;
+            requete = requete.Where(r => r.AfficherValeurNutritive
+                && r.ValeurNutritive != null && r.ValeurNutritive.Calories != null
+                && r.ValeurNutritive.Calories <= max);
+        }
+
+        if (filtre.ProteinesMinParPortion.HasValue)
+        {
+            var min = filtre.ProteinesMinParPortion.Value;
+            requete = requete.Where(r => r.AfficherValeurNutritive
+                && r.ValeurNutritive != null && r.ValeurNutritive.Proteines != null
+                && r.ValeurNutritive.Proteines >= min);
+        }
 
         // Filtre par nombre de portions
         if (filtre.NombrePortions.HasValue)

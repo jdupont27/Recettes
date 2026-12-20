@@ -18,6 +18,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<RecetteCategorie> RecetteCategories => Set<RecetteCategorie>();
     public DbSet<Etiquette> Etiquettes => Set<Etiquette>();
     public DbSet<RecetteEtiquette> RecetteEtiquettes => Set<RecetteEtiquette>();
+    public DbSet<ValeurNutritive> ValeursNutritives => Set<ValeurNutritive>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -45,6 +46,26 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             entite.Property(r => r.TypeCuisine).HasMaxLength(100);
             entite.Property(r => r.Visibilite).HasConversion<int>();
             entite.Property(r => r.Difficulte).HasConversion<int>();
+        });
+
+        // Configuration de ValeurNutritive (1-1, clé = RecetteId)
+        // ⚠️ Toute modification ici doit être reflétée dans MiseAJourSchema (bases existantes).
+        modelBuilder.Entity<ValeurNutritive>(entite =>
+        {
+            entite.ToTable("ValeursNutritives");
+            entite.HasKey(v => v.RecetteId);
+            entite.Property(v => v.Empreinte).IsRequired().HasMaxLength(64);
+            entite.Property(v => v.Modele).HasMaxLength(100);
+            entite.Property(v => v.Remarques).HasMaxLength(1000);
+
+            foreach (var propriete in typeof(ValeurNutritive).GetProperties()
+                         .Where(p => p.PropertyType == typeof(decimal?)))
+                entite.Property(propriete.Name).HasPrecision(10, 2);
+
+            entite.HasOne(v => v.Recette)
+                  .WithOne(r => r.ValeurNutritive)
+                  .HasForeignKey<ValeurNutritive>(v => v.RecetteId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
 
         // Configuration de Ingredient

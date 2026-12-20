@@ -1,3 +1,4 @@
+using RecipeApp.Application.Common.Nutrition;
 using RecipeApp.Application.DTOs;
 using RecipeApp.Domain.Entities;
 
@@ -22,6 +23,12 @@ public static class MappeurRecette
         NomAuteur = nomAuteur,
         CheminImage = recette.CheminImage,
         LienSecret = recette.LienSecret,
+        AfficherValeurNutritive = recette.AfficherValeurNutritive,
+        ValeurNutritive = recette.ValeurNutritive is null
+            ? null
+            : MappeurValeurNutritive.VersDto(
+                recette.ValeurNutritive,
+                estAJour: recette.ValeurNutritive.Empreinte == EmpreinteNutrition.Calculer(recette)),
         Ingredients = recette.Ingredients
             .OrderBy(i => i.Ordre)
             .Select(i => new IngredientDto
