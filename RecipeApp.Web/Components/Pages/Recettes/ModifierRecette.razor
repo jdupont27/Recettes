@@ -283,11 +283,16 @@ else
         {
             var extraite = await Mediateur.Send(new RecipeApp.Application.Vision.Commands.ExtraireIngredients.ExtraireIngredientsCommand
             {
+                DemandeurId = _utilisateurId,
                 Images = photos.Select(p => new ImageAnalyseeDto { Base64 = p.Base64, TypeMime = p.TypeMime }).ToList()
             });
 
             AppliquerRecetteExtraite(extraite);
             _afficherImportIA = false;
+        }
+        catch (RecipeApp.Application.Exceptions.LimiteAppelsIADepasseeException ex)
+        {
+            _messageErreur = ex.Message;
         }
         catch (Exception)
         {
@@ -309,6 +314,7 @@ else
             await using var flux = fichier.OpenReadStream(UploadVideo.TailleMaxOctets);
             var extraite = await Mediateur.Send(new RecipeApp.Application.Vision.Commands.ExtraireVideo.ExtraireVideoCommand
             {
+                DemandeurId = _utilisateurId,
                 Flux = flux,
                 TypeMime = fichier.ContentType,
                 TailleOctets = fichier.Size
@@ -316,6 +322,10 @@ else
 
             AppliquerRecetteExtraite(extraite);
             _afficherImportVideoIA = false;
+        }
+        catch (RecipeApp.Application.Exceptions.LimiteAppelsIADepasseeException ex)
+        {
+            _messageErreur = ex.Message;
         }
         catch (RecipeApp.Application.Exceptions.ExtractionVideoException ex)
         {
@@ -357,11 +367,16 @@ else
         {
             var extraite = await Mediateur.Send(new RecipeApp.Application.Vision.Commands.ExtraireVideo.ExtraireVideoCommand
             {
+                DemandeurId = _utilisateurId,
                 UrlYoutube = _urlYoutube
             });
 
             AppliquerRecetteExtraite(extraite);
             _afficherImportVideoIA = false;
+        }
+        catch (RecipeApp.Application.Exceptions.LimiteAppelsIADepasseeException ex)
+        {
+            _messageErreur = ex.Message;
         }
         catch (RecipeApp.Application.Exceptions.ExtractionVideoException ex)
         {

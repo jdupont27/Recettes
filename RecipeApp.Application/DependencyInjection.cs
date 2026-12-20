@@ -3,6 +3,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using RecipeApp.Application.Common.Behaviours;
+using RecipeApp.Application.Common.Limitation;
 
 namespace RecipeApp.Application;
 
@@ -19,6 +20,11 @@ public static class DependencyInjection
 
         // Pipeline MediatR : validation avant chaque handler
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehaviour<,>));
+
+        // Limite d'appels à l'IA (photo, vidéo) — aussi pour les pages Blazor
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<LimiteurAppelsIA>();
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LimitationAppelsIABehaviour<,>));
 
         return services;
     }
