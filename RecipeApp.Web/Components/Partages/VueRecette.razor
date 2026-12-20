@@ -53,15 +53,15 @@
                     </li>
                 }
             </ul>
-
-            @if (Recette.AfficherValeurNutritive && Recette.ValeurNutritive is not null)
-            {
-                <div class="mt-4">
-                    <h2>Valeur nutritive</h2>
-                    <TableauValeurNutritive Valeur="Recette.ValeurNutritive" />
-                </div>
-            }
         </aside>
+
+        @if (Recette.AfficherValeurNutritive && Recette.ValeurNutritive is not null)
+        {
+            <aside class="mag-ingredients mag-nutrition">
+                <h2>Valeur nutritive</h2>
+                <TableauValeurNutritive Valeur="Recette.ValeurNutritive" />
+            </aside>
+        }
 
         <section class="mag-preparation">
             <h2>Préparation</h2>
