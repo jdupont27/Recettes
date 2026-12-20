@@ -15,6 +15,7 @@ L'inscription nécessite un code d'invitation (mode bêta) — voir `.env.exampl
 
 * **IA & Vision :** Extraction automatique des ingrédients via **Google Gemini API** (photo ou vidéo YouTube).
 * **Image générée par IA :** Pas de photo du plat ? Un bouton crée une image générique de la recette à partir du titre et des ingrédients (modèle d'image Gemini « Nano Banana »).
+* **Valeur nutritive estimée par IA :** Un interrupteur « Afficher la valeur nutritive » dans les formulaires de recette fait estimer par Gemini les valeurs par portion (calories, lipides, glucides, protéines, sodium, vitamines, etc.) à partir des ingrédients. Le tableau, inspiré de l'étiquette canadienne, s'affiche sous les ingrédients. L'estimation est gardée en cache et n'est recalculée que si les ingrédients ou les portions changent (même clé `Gemini:ApiKey` et même modèle `Gemini:Model` que l'extraction).
 * **Gestion de Contenu :** CRUD complet pour organiser vos recettes personnelles.
 * **Stockage Cloud :** Hébergement des images sur **Amazon S3**.
 * **Comptes & sécurité :** Authentification ASP.NET Identity, réinitialisation de mot de passe par courriel.
@@ -44,7 +45,7 @@ rapidement au besoin (même base de données Aiven et même bucket S3).
 | **ASP.NET Core 10** | Framework principal (Blazor Server) |
 | **Fly.io** | Hébergement de l'application (conteneur) |
 | **Amazon S3** | Stockage des images |
-| **Google Gemini API** | Intelligence Artificielle (analyse d'images et de vidéos) |
+| **Google Gemini API** | Intelligence Artificielle (analyse d'images et de vidéos, image de recette, valeur nutritive) |
 | **Resend** | Envoi de courriels (réinitialisation de mot de passe) |
 | **Entity Framework Core** | Mapping de données (Code First) |
 | **PostgreSQL** | Base de données relationnelle (Aiven) |
