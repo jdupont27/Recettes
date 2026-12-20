@@ -5,6 +5,8 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
+  # Permet aussi de relancer un déploiement à la main depuis l'onglet Actions.
+  workflow_dispatch:
 
 jobs:
   build:
@@ -25,3 +27,43 @@ jobs:
 
       - name: Tester
         run: dotnet test RecipeApp.slnx --no-build --configuration Release --verbosity normal
+
+  # Déploiement sur Fly.io : seulement quand le code arrive sur master (PR fusionnée
+  # ou push direct) et que la compilation et les tests ont réussi. Les PR ouvertes
+  # passent seulement par le job "build" : elles ne touchent jamais au site en ligne.
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    # Un seul déploiement à la fois ; un nouveau attend la fin du précédent.
+    concurrency:
+      group: fly-deploy-recetteapp
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://recetteapp.fly.dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer flyctl
+        uses: superfly/flyctl-actions/setup-flyctl@master
+
+      # Équivalent de deploy-fly.bat. L'image est construite par le builder
+      # distant de Fly à partir de fly.toml (RecipeApp.Web/Dockerfile).
+      - name: Déployer sur Fly.io
+        run: flyctl deploy --app recetteapp --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+      # Vérifie que la nouvelle version répond (DB, S3 et Gemini via /health).
+      - name: Vérifier /health
+        run: |
+          for essai in 1 2 3 4 5 6; do
+            code=$(curl -s -o reponse.json -w '%{http_code}' https://recetteapp.fly.dev/health || true)
+            echo "Essai $essai : HTTP $code"
+            if [ "$code" = "200" ]; then cat reponse.json; exit 0; fi
+            sleep 10
+          done
+          echo "::error::/health ne répond pas 200 après le déploiement"
+          cat reponse.json || true
+          exit 1

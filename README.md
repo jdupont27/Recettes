@@ -24,8 +24,10 @@ L'inscription nécessite un code d'invitation (mode bêta) — voir `.env.exampl
 
 ## 🚢 Déploiement
 
-Hébergement principal sur **Fly.io** via `deploy-fly.bat` (machine en veille
-automatique — `auto_stop_machines` — pour réduire les coûts). Voir
+Hébergement principal sur **Fly.io** (machine en veille automatique —
+`auto_stop_machines` — pour réduire les coûts). Chaque fusion sur `master`
+est déployée automatiquement par GitHub Actions après la compilation et les
+tests ; `deploy-fly.bat` reste disponible pour un déploiement manuel. Voir
 `DEPLOY_FLY.md` pour la configuration initiale et les secrets.
 
 Le script `deploy.bat` (AWS App Runner) est conservé dans le repo : le
@@ -56,6 +58,6 @@ Ce projet est un prototype fonctionnel. Les améliorations prévues incluent :
 - [x] **CI** — Pipeline GitHub Actions (build + vérifications) sur chaque push/PR
 - [x] **Tests unitaires** — Ajout de tests automatisés pour les
       handlers CQRS et la logique de permissions
-- [ ] **CD** — Déploiement automatique vers Fly.io à la suite d'une CI réussie
+- [x] **CD** — Déploiement automatique vers Fly.io à la suite d'une CI réussie
 - [ ] **Domaine de courriel vérifié** — pour l'envoi direct des courriels de
       réinitialisation de mot de passe (actuellement en mode relais manuel)
