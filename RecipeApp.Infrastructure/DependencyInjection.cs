@@ -61,8 +61,19 @@ public static class DependencyInjection
         var bucketName = configuration["AWS:BucketName"];
         if (!string.IsNullOrEmpty(bucketName))
         {
-            var region = configuration["AWS:Region"] ?? "us-east-1";
-            services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(RegionEndpoint.GetBySystemName(region)));
+            var serviceUrl = configuration["AWS:ServiceUrl"];
+            if (string.IsNullOrWhiteSpace(serviceUrl))
+            {
+                // Amazon S3 (comportement par défaut)
+                var region = configuration["AWS:Region"] ?? "us-east-1";
+                services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(RegionEndpoint.GetBySystemName(region)));
+            }
+            else
+            {
+                // Service compatible S3 (ex. Cloudflare R2) : mêmes identifiants
+                // AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY, autre adresse d'API.
+                services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(new AmazonS3Config { ServiceURL = serviceUrl }));
+            }
             services.AddScoped<IServiceFichiers, ServiceFichiersS3>();
         }
         else
