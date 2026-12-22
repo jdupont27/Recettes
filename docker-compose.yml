@@ -16,6 +16,8 @@ services:
       - AWS__Region=${AWS_REGION:-us-east-1}
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS__ServiceUrl=${AWS_SERVICE_URL}
+      - AWS__PublicBaseUrl=${AWS_PUBLIC_BASE_URL}
       - Beta__CodeInvitation=${BETA_CODE_INVITATION}
       - Email__ResendApiKey=${EMAIL_RESEND_API_KEY}
       - Email__FromName=${EMAIL_FROM_NAME:-RecetteApp}
