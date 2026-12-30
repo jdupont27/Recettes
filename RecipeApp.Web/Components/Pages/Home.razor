@@ -55,24 +55,19 @@ else
             <h2 id="titre-import">Une recette sur papier? Une vidéo?</h2>
             <p>Gemini la transcrit pour vous : photo d'une page, vidéo de la préparation ou lien YouTube.</p>
         </div>
-        <div class="mag-bandeau-actions">
-            <AuthorizeView>
-                <Authorized>
+        <AuthorizeView>
+            <Authorized>
+                <div class="mag-bandeau-actions">
                     <a href="/recettes/creer?import=photo" class="btn btn-encre">Importer une photo</a>
                     <a href="/recettes/creer?import=video" class="btn btn-outline-secondary">Importer une vidéo</a>
-                </Authorized>
-                <NotAuthorized>
-                    <a href="/compte/inscription" class="btn btn-encre">Créer un compte</a>
-                    <a href="/compte/connexion" class="btn btn-outline-secondary">Se connecter</a>
-                </NotAuthorized>
-            </AuthorizeView>
-        </div>
+                </div>
+            </Authorized>
+        </AuthorizeView>
     </section>
 
     <section aria-labelledby="titre-recentes">
         <div class="mag-section-titre">
             <h2 id="titre-recentes">Les plus récentes</h2>
-            <a href="/recettes" class="btn btn-outline-secondary">Toutes les recettes</a>
         </div>
 
         @if (_recentes.Count == 0)
